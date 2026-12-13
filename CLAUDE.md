@@ -88,7 +88,7 @@ tests/e2e/chainsaw/         — Chainsaw-based e2e scenarios (webhooks, capsule-
 
 **Multi-cluster Stages**: `Stage.Spec.ClusterName` defaults to `"in-cluster"`. When set to an external cluster name, `multiclusterclient.ClientProvider` looks up a Secret labeled `app.edp.epam.com/secret-type=cluster` and builds a remote client from the kubeconfig stored in it.
 
-**Webhooks**: Disabled when `ENABLE_WEBHOOKS=false`. Registered for both `CDPipeline` and `Stage` — validate referential integrity (e.g., Stage references existing CDPipeline, no duplicate Stage namespaces).
+**Webhooks**: Disabled when `ENABLE_WEBHOOKS=false`. Registered for both `CDPipeline` and `Stage`; both refuse changes to resources with the protection label. The Stage webhook refuses a target namespace already used on the same cluster, and an order or `spec.name` already used in the same CDPipeline (matched by `spec.cdPipeline`). A Stage being deleted holds its name until its finalizer completes. Updates that keep the name, order and CDPipeline are admitted even if a duplicate exists.
 
 **Stage deletion order**: Stages must be deleted last-to-first (highest `Spec.Order` first). The controller enforces this — a non-last Stage requeues its deletion until parent Stages are gone.
 
@@ -96,5 +96,5 @@ tests/e2e/chainsaw/         — Chainsaw-based e2e scenarios (webhooks, capsule-
 
 - Tests use Ginkgo v2 + Gomega; mock files end in `_generated.mock.go`.
 - RBAC markers (`// +kubebuilder:rbac:...`) go above the owning controller's `Reconcile`, per operator-sdk convention; call sites outside a controller (chain handlers, `cmd/main.go`) declare their own. Run `make manifests` to regenerate. OpenShift-only grants are hand-written in the chart's `*_openshift.yaml` templates, not markers — `config/rbac/` stays a Kubernetes role.
-- `Stage.Spec.Namespace` is immutable (CEL validation rule in the CRD).
+- `Stage.Spec.Namespace` and `Stage.Spec.Name` are immutable (CEL validation rules in the CRD).
 - The `app.edp.epam.com/cdPipelineName` label is auto-set on Stage by `objectmodifier` before reconcile — used for listing Stages by pipeline.

@@ -36,6 +36,13 @@ func newStageWithOrder(namespace, name, cdPipeline string, order int) *pipelineA
 	}
 }
 
+func newStageWithSpecName(name, specName, cdPipeline string, order int) *pipelineApi.Stage {
+	stage := newStageWithOrder("default", name, cdPipeline, order)
+	stage.Spec.Name = specName
+
+	return stage
+}
+
 func newTerminatingStage(namespace, name, cdPipeline string, order int) *pipelineApi.Stage {
 	stage := newStageWithOrder(namespace, name, cdPipeline, order)
 	stage.Finalizers = []string{"test-finalizer"}
@@ -169,6 +176,57 @@ func TestStageValidationWebhook_ValidateCreate(t *testing.T) {
 				).Build()
 			},
 			wantErr: errContains("namespace stage1-ns is already used in CDPipeline pipeline Stage stage2"),
+		},
+		{
+			name: "name is used by another Stage of the CDPipeline",
+			obj:  newStageWithOrder("default", "pipeline-qa", "pipeline", 1),
+			client: func(t *testing.T) client.Client {
+				return fake.NewClientBuilder().WithScheme(scheme).WithObjects(
+					newStageWithSpecName("pipeline-qa-old", "pipeline-qa", "pipeline", 0),
+				).Build()
+			},
+			wantErr: errContains("name pipeline-qa is already used in CDPipeline pipeline Stage pipeline-qa-old"),
+		},
+		{
+			name: "name is used by a Stage of the CDPipeline that is being deleted",
+			obj:  newStageWithOrder("default", "pipeline-qa", "pipeline", 1),
+			client: func(t *testing.T) client.Client {
+				terminating := newTerminatingStage("default", "pipeline-qa-old", "pipeline", 0)
+				terminating.Spec.Name = "pipeline-qa"
+
+				return fake.NewClientBuilder().WithScheme(scheme).WithObjects(terminating).Build()
+			},
+			wantErr: errContains("name pipeline-qa is already used in CDPipeline pipeline Stage pipeline-qa-old"),
+		},
+		{
+			name: "name is used by a Stage of another CDPipeline",
+			obj:  newStageWithOrder("default", "pipeline-qa", "pipeline", 1),
+			client: func(t *testing.T) client.Client {
+				return fake.NewClientBuilder().WithScheme(scheme).WithObjects(
+					newStageWithSpecName("other-qa", "pipeline-qa", "other", 1),
+				).Build()
+			},
+			wantErr: require.NoError,
+		},
+		{
+			name: "name is used in another namespace",
+			obj:  newStageWithOrder("default", "pipeline-qa", "pipeline", 1),
+			client: func(t *testing.T) client.Client {
+				return fake.NewClientBuilder().WithScheme(scheme).WithObjects(
+					newStageWithOrder("other", "pipeline-qa", "pipeline", 0),
+				).Build()
+			},
+			wantErr: require.NoError,
+		},
+		{
+			name: "name conflict is reported before order conflict",
+			obj:  newStageWithOrder("default", "pipeline-qa", "pipeline", 1),
+			client: func(t *testing.T) client.Client {
+				return fake.NewClientBuilder().WithScheme(scheme).WithObjects(
+					newStageWithSpecName("pipeline-qa-old", "pipeline-qa", "pipeline", 1),
+				).Build()
+			},
+			wantErr: errContains("name pipeline-qa is already used in CDPipeline pipeline Stage pipeline-qa-old"),
 		},
 		{
 			name: "order conflict is reported before the target namespace ownership",
@@ -627,6 +685,138 @@ func TestStageValidationWebhook_ValidateUpdate_Order(t *testing.T) {
 	}
 }
 
+func TestStageValidationWebhook_ValidateUpdate_Name(t *testing.T) {
+	t.Parallel()
+
+	scheme := runtime.NewScheme()
+	require.NoError(t, pipelineApi.AddToScheme(scheme))
+
+	terminatingHolder := newTerminatingStage("default", "other-qa", "other-pipeline", 0)
+	terminatingHolder.Spec.Name = "stage2"
+
+	tests := []struct {
+		name    string
+		objects []client.Object
+		oldObj  runtime.Object
+		newObj  runtime.Object
+		wantErr require.ErrorAssertionFunc
+	}{
+		{
+			name: "name changed to one used by another Stage of the CDPipeline",
+			objects: []client.Object{
+				newStageWithOrder("default", "stage1", "pipeline", 0),
+				newStageWithOrder("default", "stage2", "pipeline", 1),
+			},
+			oldObj:  newStageWithOrder("default", "stage2", "pipeline", 1),
+			newObj:  newStageWithSpecName("stage2", "stage1", "pipeline", 1),
+			wantErr: errContains("name stage1 is already used in CDPipeline pipeline Stage stage1"),
+		},
+		{
+			name: "name changed to a free value",
+			objects: []client.Object{
+				newStageWithOrder("default", "stage1", "pipeline", 0),
+				newStageWithOrder("default", "stage2", "pipeline", 1),
+			},
+			oldObj:  newStageWithOrder("default", "stage2", "pipeline", 1),
+			newObj:  newStageWithSpecName("stage2", "uat", "pipeline", 1),
+			wantErr: require.NoError,
+		},
+		{
+			name: "CDPipeline changed to one where the name is taken",
+			objects: []client.Object{
+				newStageWithSpecName("other-qa", "stage2", "other-pipeline", 0),
+				newStageWithOrder("default", "stage2", "pipeline", 1),
+			},
+			oldObj:  newStageWithOrder("default", "stage2", "pipeline", 1),
+			newObj:  newStageWithOrder("default", "stage2", "other-pipeline", 1),
+			wantErr: errContains("name stage2 is already used in CDPipeline other-pipeline Stage other-qa"),
+		},
+		{
+			name: "CDPipeline changed to one where a Stage being deleted holds the name",
+			objects: []client.Object{
+				terminatingHolder,
+				newStageWithOrder("default", "stage2", "pipeline", 1),
+			},
+			oldObj:  newStageWithOrder("default", "stage2", "pipeline", 1),
+			newObj:  newStageWithOrder("default", "stage2", "other-pipeline", 1),
+			wantErr: errContains("name stage2 is already used in CDPipeline other-pipeline Stage other-qa (being deleted)"),
+		},
+		{
+			name: "order changed while another Stage of the CDPipeline has the same name",
+			objects: []client.Object{
+				newStageWithSpecName("stage1", "stage2", "pipeline", 0),
+				newStageWithOrder("default", "stage2", "pipeline", 1),
+			},
+			oldObj:  newStageWithOrder("default", "stage2", "pipeline", 1),
+			newObj:  newStageWithOrder("default", "stage2", "pipeline", 3),
+			wantErr: require.NoError,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			r := NewStageValidationWebhook(fake.NewClientBuilder().WithScheme(scheme).WithObjects(tt.objects...).Build())
+			w, err := r.ValidateUpdate(context.Background(), tt.oldObj, tt.newObj)
+
+			assert.Nil(t, w)
+			tt.wantErr(t, err)
+		})
+	}
+}
+
+func TestUniqueName(t *testing.T) {
+	t.Parallel()
+
+	terminating := newTerminatingStage("default", "stage2", "pipeline", 0)
+	terminating.Spec.Name = "qa"
+
+	tests := []struct {
+		name    string
+		stages  []pipelineApi.Stage
+		stage   *pipelineApi.Stage
+		wantErr string
+	}{
+		{
+			name:    "name is used by a live Stage",
+			stages:  []pipelineApi.Stage{*newStageWithSpecName("stage2", "qa", "pipeline", 0)},
+			stage:   newStageWithSpecName("stage1", "qa", "pipeline", 1),
+			wantErr: "name qa is already used in CDPipeline pipeline Stage stage2",
+		},
+		{
+			name:    "name is used by a Stage that is being deleted",
+			stages:  []pipelineApi.Stage{*terminating},
+			stage:   newStageWithSpecName("stage1", "qa", "pipeline", 1),
+			wantErr: "name qa is already used in CDPipeline pipeline Stage stage2 (being deleted)",
+		},
+		{
+			name:   "name is used in another CDPipeline",
+			stages: []pipelineApi.Stage{*newStageWithSpecName("stage2", "qa", "other-pipeline", 0)},
+			stage:  newStageWithSpecName("stage1", "qa", "pipeline", 1),
+		},
+		{
+			name:   "name is used by the Stage itself",
+			stages: []pipelineApi.Stage{*newStageWithSpecName("stage1", "qa", "pipeline", 1)},
+			stage:  newStageWithSpecName("stage1", "qa", "pipeline", 1),
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			err := uniqueName(&pipelineApi.StageList{Items: tt.stages}, tt.stage)
+
+			if tt.wantErr != "" {
+				require.EqualError(t, err, tt.wantErr)
+			} else {
+				require.NoError(t, err)
+			}
+		})
+	}
+}
+
 func TestUniqueOrder(t *testing.T) {
 	t.Parallel()
 
@@ -674,7 +864,7 @@ func TestUniqueOrder(t *testing.T) {
 				newStageWithOrder("default", "stage3", "pipeline", 2),
 			),
 			stage:   newStageWithOrder("default", "stage1", "pipeline", 1),
-			wantErr: "order 1 is already used in CDPipeline pipeline Stage stage2",
+			wantErr: "order 1 is already used in CDPipeline pipeline Stage stage2 (being deleted)",
 		},
 		{
 			name: "order is used by a Stage that is being deleted below Stages that are being deleted",
@@ -683,7 +873,7 @@ func TestUniqueOrder(t *testing.T) {
 				newTerminatingStage("default", "stage3", "pipeline", 2),
 			),
 			stage:   newStageWithOrder("default", "stage1", "pipeline", 1),
-			wantErr: "order 1 is already used in CDPipeline pipeline Stage stage2",
+			wantErr: "order 1 is already used in CDPipeline pipeline Stage stage2 (being deleted)",
 		},
 		{
 			name: "order is used by a Stage that is being deleted below a live Stage of another CDPipeline",

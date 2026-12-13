@@ -25,6 +25,7 @@ type StageSpec struct {
 	// +kubebuilder:validation:MinLength=2
 
 	// Name of a stage.
+	// +kubebuilder:validation:XValidation:rule="self == oldSelf",message="Value is immutable"
 	Name string `json:"name"`
 
 	// +kubebuilder:validation:MinLength=2

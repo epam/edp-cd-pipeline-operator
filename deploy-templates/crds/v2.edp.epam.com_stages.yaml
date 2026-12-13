@@ -90,6 +90,9 @@ spec:
                 description: Name of a stage.
                 minLength: 2
                 type: string
+                x-kubernetes-validations:
+                - message: Value is immutable
+                  rule: self == oldSelf
               namespace:
                 description: Namespace where the application will be deployed.
                 type: string
