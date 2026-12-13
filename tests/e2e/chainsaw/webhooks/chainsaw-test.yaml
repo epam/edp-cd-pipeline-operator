@@ -120,6 +120,23 @@ spec:
         check:
           (contains($stderr, 'order 0 is already used in CDPipeline test-pipeline Stage test-stage-1')): true
 
+  - name: test-duplicate-name-in-cdpipeline
+    try:
+    - script:
+        content: |
+          kubectl apply -f test-stage-6-duplicate-name.yaml -n webhooks-test
+        check:
+          (contains($stderr, 'name test-stage-1 is already used in CDPipeline test-pipeline Stage test-stage-1')): true
+
+  - name: test-name-is-immutable
+    try:
+    - script:
+        content: |
+          kubectl patch stage test-stage-1 -n webhooks-test --type=merge -p '{"spec":{"name":"test-stage-renamed"}}'
+        check:
+          (contains($stderr, 'spec.name')): true
+          (contains($stderr, 'Value is immutable')): true
+
   - name: test-namespace-labeled-for-another-tenant
     try:
     - apply:

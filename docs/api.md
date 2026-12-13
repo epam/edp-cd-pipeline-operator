@@ -306,6 +306,8 @@ NOTE: for deleting the stage use stages order - delete only the latest stage.
         <td>string</td>
         <td>
           Name of a stage.<br/>
+          <br/>
+            <i>Validations</i>:<li>self == oldSelf: Value is immutable</li>
         </td>
         <td>true</td>
       </tr><tr>
