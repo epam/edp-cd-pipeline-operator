@@ -10,6 +10,7 @@ import (
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
 
+	apiextensionsv1 "k8s.io/apiextensions-apiserver/pkg/apis/apiextensions/v1"
 	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/client-go/kubernetes/scheme"
 	"k8s.io/client-go/rest"
@@ -58,6 +59,7 @@ var _ = BeforeSuite(func() {
 	sc := runtime.NewScheme()
 	Expect(scheme.AddToScheme(sc)).NotTo(HaveOccurred())
 	Expect(pipelineApi.AddToScheme(sc)).NotTo(HaveOccurred())
+	Expect(apiextensionsv1.AddToScheme(sc)).NotTo(HaveOccurred())
 
 	k8sClient, err = client.New(cfg, client.Options{Scheme: sc})
 	Expect(err).NotTo(HaveOccurred())

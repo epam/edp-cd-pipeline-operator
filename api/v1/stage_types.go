@@ -26,6 +26,7 @@ type StageSpec struct {
 
 	// Name of a stage.
 	// +kubebuilder:validation:XValidation:rule="self == oldSelf",message="Value is immutable"
+	// +kubebuilder:validation:XValidation:rule="oldSelf.hasValue() || self.matches('^[a-z0-9]([-a-z0-9]*[a-z0-9])?$')",message="spec.name must be a DNS label: lowercase letters, digits and '-', starting and ending with a letter or digit",optionalOldSelf=true
 	Name string `json:"name"`
 
 	// +kubebuilder:validation:MinLength=2
@@ -167,6 +168,7 @@ type StageStatus struct {
 // +kubebuilder:printcolumn:name="Order",type="integer",JSONPath=".spec.order",description="The order in the CDPipeline promotion flow (starts from 0)"
 // +kubebuilder:printcolumn:name="Cluster Name",type="string",JSONPath=".spec.clusterName",description="The name of cluster where the application will be deployed"
 // +kubebuilder:printcolumn:name="Trigger Template",type="string",JSONPath=".spec.triggerTemplate",description="The name of Tekton TriggerTemplate used as a blueprint for deployment pipeline"
+// +kubebuilder:validation:XValidation:rule="!has(self.spec) || size(self.spec.cdPipeline) + 1 + size(self.spec.name) <= 63 || (oldSelf.hasValue() && has(oldSelf.value().spec) && size(oldSelf.value().spec.cdPipeline) + 1 + size(oldSelf.value().spec.name) > 63)",message="spec.cdPipeline, '-' and spec.name together must be at most 63 characters",fieldPath=".spec.name",optionalOldSelf=true
 
 // Stage is the Schema for the stages API.
 type Stage struct {
