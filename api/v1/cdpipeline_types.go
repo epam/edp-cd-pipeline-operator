@@ -92,6 +92,8 @@ type CDPipelineStatus struct {
 // +kubebuilder:storageversion
 // +kubebuilder:printcolumn:name="Available",type="string",JSONPath=".status.available",description="This flag indicates neither CDPipeline are initialized and ready to work"
 // +kubebuilder:printcolumn:name="Status",type="string",JSONPath=".status.status",description="Specifies a current status of CDPipeline"
+// +kubebuilder:validation:XValidation:rule="oldSelf.hasValue() || (size(self.metadata.name) <= 60 && self.metadata.name.matches('^[a-z0-9]([-a-z0-9]*[a-z0-9])?$'))",message="metadata.name must be a DNS label of at most 60 characters: lowercase letters, digits and '-', starting and ending with a letter or digit",optionalOldSelf=true
+// +kubebuilder:validation:XValidation:rule="(has(self.spec) && self.spec.name == self.metadata.name) || (oldSelf.hasValue() && has(self.spec) && has(oldSelf.value().spec) && oldSelf.value().spec.name == self.spec.name)",message="spec.name must be equal to metadata.name",fieldPath=".spec.name",optionalOldSelf=true
 
 // CDPipeline is the Schema for the cdpipelines API.
 type CDPipeline struct {

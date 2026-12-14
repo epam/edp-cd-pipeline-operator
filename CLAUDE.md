@@ -97,4 +97,9 @@ tests/e2e/chainsaw/         — Chainsaw-based e2e scenarios (webhooks, capsule-
 - Tests use Ginkgo v2 + Gomega; mock files end in `_generated.mock.go`.
 - RBAC markers (`// +kubebuilder:rbac:...`) go above the owning controller's `Reconcile`, per operator-sdk convention; call sites outside a controller (chain handlers, `cmd/main.go`) declare their own. Run `make manifests` to regenerate. OpenShift-only grants are hand-written in the chart's `*_openshift.yaml` templates, not markers — `config/rbac/` stays a Kubernetes role.
 - `Stage.Spec.Namespace` and `Stage.Spec.Name` are immutable (CEL validation rules in the CRD).
+- Name rules are CRD CEL rules with `optionalOldSelf=true` (Kubernetes 1.35 or later): CDPipeline `metadata.name` is a DNS label of at most 60 characters and equals `spec.name`; Stage `spec.name` is a DNS label; `<spec.cdPipeline>-<spec.name>` is at most 63 characters.
+  - Refused on create and on an update that breaks a rule the old object met. An existing object that breaks a rule stays editable.
+  - Immutable fields (`metadata.name`, Stage `spec.name`): `oldSelf.hasValue() || <check>`. Mutable fields: `<check> || <mutable field unchanged or old object broke the rule>`.
+  - Do not read `oldSelf.value().metadata` in a rule: the CEL cost estimate exceeds the budget and the API server refuses the CRD.
+  - Envtest tests in `pkg/webhook/*_crd_test.go`; `createBypassingCreateRules` creates an object that breaks a rule.
 - The `app.edp.epam.com/cdPipelineName` label is auto-set on Stage by `objectmodifier` before reconcile — used for listing Stages by pipeline.

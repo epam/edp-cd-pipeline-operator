@@ -307,7 +307,7 @@ NOTE: for deleting the stage use stages order - delete only the latest stage.
         <td>
           Name of a stage.<br/>
           <br/>
-            <i>Validations</i>:<li>self == oldSelf: Value is immutable</li>
+            <i>Validations</i>:<li>self == oldSelf: Value is immutable</li><li>oldSelf.hasValue() || self.matches('^[a-z0-9]([-a-z0-9]*[a-z0-9])?$'): spec.name must be a DNS label: lowercase letters, digits and '-', starting and ending with a letter or digit</li>
         </td>
         <td>true</td>
       </tr><tr>
