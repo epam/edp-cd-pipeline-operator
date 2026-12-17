@@ -5,6 +5,22 @@
 
 - Update current development version
 
+
+<a name="v2.35.0"></a>
+## [v2.35.0] - 2026-12-17
+### Bug Fixes
+
+- Refuse a bad CDPipeline or Stage name on create
+- Refuse a Stage name that its CDPipeline already uses
+- Retry signature and Rekor lookups in the release workflow
+- Bump github.com/klauspost/compress to v1.20.4
+- Bump golang.org/x/net to v0.62.0
+
+### Routine
+
+- Cache CI tools by version
+- Update current development version
+
 ### Documentation
 
 - Update chart version in the README install example
@@ -513,7 +529,8 @@ Helm parameter kioskEnabled was removed. Use instead --set global.tenancyEngine=
 <a name="v2.1.0-36"></a>
 ## v2.1.0-36 - 2019-09-16
 
-[Unreleased]: https://github.com/epam/edp-cd-pipeline-operator/compare/v2.34.0...HEAD
+[Unreleased]: https://github.com/epam/edp-cd-pipeline-operator/compare/v2.35.0...HEAD
+[v2.35.0]: https://github.com/epam/edp-cd-pipeline-operator/compare/v2.34.0...v2.35.0
 [v2.34.0]: https://github.com/epam/edp-cd-pipeline-operator/compare/v2.33.1...v2.34.0
 [v2.33.1]: https://github.com/epam/edp-cd-pipeline-operator/compare/v2.33.0...v2.33.1
 [v2.33.0]: https://github.com/epam/edp-cd-pipeline-operator/compare/v2.32.0...v2.33.0
