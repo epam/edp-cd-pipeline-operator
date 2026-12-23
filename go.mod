@@ -4,7 +4,7 @@ go 1.27.3
 
 require (
 	github.com/argoproj/argo-cd/v3 v3.3.15
-	github.com/epam/edp-codebase-operator/v2 v2.3.0-95.0.20260409074152-c90432564f34
+	github.com/epam/edp-codebase-operator/v2 v2.3.0-95.0.20261224131304-fe866b4a4d01
 	github.com/epam/edp-common v0.0.0-20230710145648-344bbce4120e
 	github.com/go-logr/logr v1.4.4
 	github.com/onsi/ginkgo/v2 v2.23.4
