@@ -154,8 +154,8 @@ github.com/envoyproxy/go-control-plane v0.9.0/go.mod h1:YTl/9mNaCwkRvm6d1a2C3ymF
 github.com/envoyproxy/go-control-plane v0.9.1-0.20191026205805-5f8ba28d4473/go.mod h1:YTl/9mNaCwkRvm6d1a2C3ymFceY/DCBVvsKhRF0iEA4=
 github.com/envoyproxy/go-control-plane v0.9.4/go.mod h1:6rpuAdCZL397s3pYoYcLgu1mIlRU8Am5FuJP05cCM98=
 github.com/envoyproxy/protoc-gen-validate v0.1.0/go.mod h1:iSmxcyjqTsJpI2R4NaDN7+kN2VEUnK/pcBlmesArF7c=
-github.com/epam/edp-codebase-operator/v2 v2.3.0-95.0.20260409074152-c90432564f34 h1:9UBdIfIPdlbBT6MzUlTaZNIc8jLd83oZvg4NDIeNBqc=
-github.com/epam/edp-codebase-operator/v2 v2.3.0-95.0.20260409074152-c90432564f34/go.mod h1:m+kpqRSIF6EBuvx4U5On6u/AOepe27fKI/iwdTPohng=
+github.com/epam/edp-codebase-operator/v2 v2.3.0-95.0.20261224131304-fe866b4a4d01 h1:mk4BusriUpMJKFXljhYVZRkM7r+j+RtqiJMUfWGDX+8=
+github.com/epam/edp-codebase-operator/v2 v2.3.0-95.0.20261224131304-fe866b4a4d01/go.mod h1:4d0uCg93oIcvfzZHFMRfGx8bQQ0IqMvdUrNTVC8uFpU=
 github.com/epam/edp-common v0.0.0-20230710145648-344bbce4120e h1:cr/PBxX6OCbfETuIOkl9MbkJoJZhltUJS0dNBioqmHU=
 github.com/epam/edp-common v0.0.0-20230710145648-344bbce4120e/go.mod h1:0SJsges/ohFjnJ5W59QpuQtkEzlOngYXULajmfnM6rw=
 github.com/evanphx/json-patch v5.9.11+incompatible h1:ixHHqfcGvxhWkniF1tWxBHA0yb4Z+d1UQi45df52xW8=

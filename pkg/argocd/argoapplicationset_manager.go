@@ -41,6 +41,7 @@ const (
 	codebaseTypeSystem    = "system"
 	bitbucketCloudHost    = "bitbucket.org"
 	bitbucketCloudSSHHost = "ssh.bitbucket.org"
+	defaultSSHPort        = 22
 )
 
 var gitOpsCodebaseLabels = map[string]string{
@@ -243,7 +244,7 @@ func (c *ArgoApplicationSetManager) makeStageGenerators(
 			ImageRepository: image,
 			Cluster:         stage.Spec.ClusterName,
 			Namespace:       stage.Spec.Namespace,
-			RepoURL:         sshRepoURL(&gitServer, spec.GitUrlPath),
+			RepoURL:         repoURL(&gitServer, spec.GitUrlPath),
 			GitUrlPath:      spec.GetProjectID(),
 			VersionType:     string(spec.Versioning.Type),
 			CustomValues:    false,
@@ -357,7 +358,15 @@ func (c *ArgoApplicationSetManager) getGitOpsRepoUrl(ctx context.Context, ns str
 		return "", fmt.Errorf("failed to get gitops GitServer: %w", err)
 	}
 
-	return sshRepoURL(gitServer, gitOpsCodebase.Spec.GitUrlPath), nil
+	return repoURL(gitServer, gitOpsCodebase.Spec.GitUrlPath), nil
+}
+
+func repoURL(gitServer *codebaseApi.GitServer, gitUrlPath string) string {
+	if _, mode := gitServer.GetSecretNameAndMode(); mode == codebaseApi.GitServerModeHTTPS {
+		return gitServer.GetHTTPSRepositoryURL(gitUrlPath)
+	}
+
+	return sshRepoURL(gitServer, gitUrlPath)
 }
 
 // sshRepoURL returns the SSH repository URL for a GitServer.
@@ -368,7 +377,16 @@ func sshRepoURL(gitServer *codebaseApi.GitServer, gitUrlPath string) string {
 		host = bitbucketCloudSSHHost
 	}
 
-	return fmt.Sprintf("ssh://%s@%s:%d%s", gitServer.Spec.GitUser, host, gitServer.Spec.SshPort, gitUrlPath)
+	port := gitServer.Spec.SshPort
+	if port == 0 {
+		switch gitServer.Spec.GitProvider {
+		case codebaseApi.GitProviderGitlab, codebaseApi.GitProviderBitbucket:
+			// Argo CD credential templates and sourceRepos entries with :22 do not match a URL without a port.
+			port = defaultSSHPort
+		}
+	}
+
+	return fmt.Sprintf("ssh://%s@%s:%d%s", gitServer.Spec.GitUser, host, port, gitUrlPath)
 }
 
 func generateTemplatePatch(pipeline, gitopsUrl string) string {

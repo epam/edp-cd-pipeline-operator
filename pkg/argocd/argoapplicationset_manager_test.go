@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"fmt"
 	"testing"
 	"text/template"
 
@@ -1640,6 +1641,36 @@ func Test_sshRepoURL(t *testing.T) {
 			gitUrlPath: "/company/app1",
 			want:       "ssh://git@github.com:22/company/app1",
 		},
+		{
+			name: "gitlab without SSH port uses 22",
+			spec: codebaseApi.GitServerSpec{
+				GitHost:     "gitlab.com",
+				GitProvider: codebaseApi.GitProviderGitlab,
+				GitUser:     "git",
+			},
+			gitUrlPath: "/company/app1",
+			want:       "ssh://git@gitlab.com:22/company/app1",
+		},
+		{
+			name: "bitbucket without SSH port uses 22",
+			spec: codebaseApi.GitServerSpec{
+				GitHost:     "bitbucket.org",
+				GitProvider: codebaseApi.GitProviderBitbucket,
+				GitUser:     "git",
+			},
+			gitUrlPath: "/workspace/app1",
+			want:       "ssh://git@ssh.bitbucket.org:22/workspace/app1",
+		},
+		{
+			name: "gerrit has no default SSH port",
+			spec: codebaseApi.GitServerSpec{
+				GitHost:     "gerrit",
+				GitProvider: codebaseApi.GitProviderGerrit,
+				GitUser:     "git",
+			},
+			gitUrlPath: "/company/app1",
+			want:       "ssh://git@gerrit:0/company/app1",
+		},
 	}
 
 	for _, tt := range tests {
@@ -1649,4 +1680,261 @@ func Test_sshRepoURL(t *testing.T) {
 			require.Equal(t, tt.want, sshRepoURL(&codebaseApi.GitServer{Spec: tt.spec}, tt.gitUrlPath))
 		})
 	}
+}
+
+func repoURLTestObjects(app1Server, app2Server, gitOpsServer string) []client.Object {
+	objects := make([]client.Object, 0, 6)
+	objects = append(objects,
+		&cdPipeApi.CDPipeline{
+			ObjectMeta: metav1.ObjectMeta{Name: "pipe1", Namespace: ns},
+			Spec: cdPipeApi.CDPipelineSpec{
+				Name:         "pipe1",
+				Applications: []string{"app1", "app2"},
+			},
+		},
+		&codebaseApi.Codebase{
+			ObjectMeta: metav1.ObjectMeta{Name: "gitops", Namespace: ns, Labels: gitOpsCodebaseLabels},
+			Spec: codebaseApi.CodebaseSpec{
+				GitServer:  gitOpsServer,
+				GitUrlPath: "/company/gitops",
+				Type:       codebaseTypeSystem,
+			},
+		},
+	)
+
+	for app, server := range map[string]string{"app1": app1Server, "app2": app2Server} {
+		objects = append(objects,
+			&codebaseApi.Codebase{
+				ObjectMeta: metav1.ObjectMeta{Name: app, Namespace: ns},
+				Spec: codebaseApi.CodebaseSpec{
+					GitServer:     server,
+					GitUrlPath:    "/company/" + app,
+					DefaultBranch: "main",
+				},
+			},
+			&codebaseApi.CodebaseImageStream{
+				ObjectMeta: metav1.ObjectMeta{Name: app + "-main", Namespace: ns},
+				Spec:       codebaseApi.CodebaseImageStreamSpec{ImageName: app + "-image"},
+			},
+		)
+	}
+
+	return objects
+}
+
+func repoURLTestStage(name string) *cdPipeApi.Stage {
+	return &cdPipeApi.Stage{
+		ObjectMeta: metav1.ObjectMeta{Name: "pipe1-" + name, Namespace: ns},
+		Spec: cdPipeApi.StageSpec{
+			Name:        name,
+			CdPipeline:  "pipe1",
+			Namespace:   ns,
+			ClusterName: cdPipeApi.InCluster,
+		},
+	}
+}
+
+func createRepoURLApplicationSet(t *testing.T, objects []client.Object) (
+	context.Context,
+	client.Client,
+	*ArgoApplicationSetManager,
+	*cdPipeApi.CDPipeline,
+) {
+	t.Helper()
+
+	scheme := runtime.NewScheme()
+
+	require.NoError(t, cdPipeApi.AddToScheme(scheme))
+	require.NoError(t, argoApi.AddToScheme(scheme))
+	require.NoError(t, codebaseApi.AddToScheme(scheme))
+
+	cl := fake.NewClientBuilder().WithScheme(scheme).WithObjects(objects...).Build()
+	m := NewArgoApplicationSetManager(cl)
+	ctx := ctrl.LoggerInto(context.Background(), logr.Discard())
+
+	pipeline := &cdPipeApi.CDPipeline{}
+	require.NoError(t, cl.Get(ctx, client.ObjectKey{Namespace: ns, Name: "pipe1"}, pipeline))
+	require.NoError(t, m.CreateApplicationSet(ctx, pipeline))
+	require.NoError(t, m.CreateApplicationSetGenerators(ctx, repoURLTestStage("stage1")))
+
+	return ctx, cl, m, pipeline
+}
+
+func getRepoURLs(t *testing.T, cl client.Client) (*argoApi.ApplicationSet, map[string]string) {
+	t.Helper()
+
+	appset := &argoApi.ApplicationSet{}
+	require.NoError(t, cl.Get(context.Background(), client.ObjectKey{Namespace: ns, Name: "pipe1"}, appset))
+
+	urls := map[string]string{}
+
+	for _, generator := range appset.Spec.Generators {
+		for _, rawel := range generator.List.Elements {
+			el := &generatorElement{}
+			require.NoError(t, json.Unmarshal(rawel.Raw, el))
+
+			urls[el.Codebase+"-"+el.Stage] = el.RepoURL
+		}
+	}
+
+	return appset, urls
+}
+
+func TestArgoApplicationSetManager_RepoURL(t *testing.T) {
+	t.Parallel()
+
+	secretRef := &codebaseApi.GitServerSecretRef{Name: "github-app"}
+
+	tests := []struct {
+		name            string
+		gitServers      []codebaseApi.GitServerSpec
+		app1ServerIdx   int
+		app2ServerIdx   int
+		gitOpsServerIdx int
+		wantGitOpsURL   string
+		wantApp1URL     string
+		wantApp2URL     string
+	}{
+		{
+			name: "secretRef without SSH port",
+			gitServers: []codebaseApi.GitServerSpec{
+				{GitHost: "github.com", GitProvider: codebaseApi.GitProviderGithub, SecretRef: secretRef},
+			},
+			wantGitOpsURL: "https://github.com/company/gitops.git",
+			wantApp1URL:   "https://github.com/company/app1.git",
+			wantApp2URL:   "https://github.com/company/app2.git",
+		},
+		{
+			name: "secretRef with port 443",
+			gitServers: []codebaseApi.GitServerSpec{
+				{GitHost: "github.com", HttpsPort: 443, SshPort: 22, GitUser: "git", SecretRef: secretRef},
+			},
+			wantGitOpsURL: "https://github.com/company/gitops.git",
+			wantApp1URL:   "https://github.com/company/app1.git",
+			wantApp2URL:   "https://github.com/company/app2.git",
+		},
+		{
+			name: "secretRef with another port",
+			gitServers: []codebaseApi.GitServerSpec{
+				{GitHost: "github.example.com", HttpsPort: 8443, SecretRef: secretRef},
+			},
+			wantGitOpsURL: "https://github.example.com:8443/company/gitops.git",
+			wantApp1URL:   "https://github.example.com:8443/company/app1.git",
+			wantApp2URL:   "https://github.example.com:8443/company/app2.git",
+		},
+		{
+			name: "legacy GitHub GitServer that is not switched",
+			gitServers: []codebaseApi.GitServerSpec{
+				{
+					GitHost:          "github.com",
+					GitProvider:      codebaseApi.GitProviderGithub,
+					GitUser:          "git",
+					SshPort:          22,
+					HttpsPort:        443,
+					NameSshKeySecret: "ssh-key",
+				},
+			},
+			wantGitOpsURL: "ssh://git@github.com:22/company/gitops",
+			wantApp1URL:   "ssh://git@github.com:22/company/app1",
+			wantApp2URL:   "ssh://git@github.com:22/company/app2",
+		},
+		{
+			name: "secretRef codebases with a legacy GitOps GitServer",
+			gitServers: []codebaseApi.GitServerSpec{
+				{GitHost: "gerrit", GitUser: "git", SshPort: 29418, NameSshKeySecret: "ssh-key"},
+				{GitHost: "github.com", HttpsPort: 443, SecretRef: secretRef},
+			},
+			app1ServerIdx: 1,
+			app2ServerIdx: 1,
+			wantGitOpsURL: "ssh://git@gerrit:29418/company/gitops",
+			wantApp1URL:   "https://github.com/company/app1.git",
+			wantApp2URL:   "https://github.com/company/app2.git",
+		},
+		{
+			name: "mixed codebases with a secretRef GitOps GitServer",
+			gitServers: []codebaseApi.GitServerSpec{
+				{GitHost: "gerrit", GitUser: "git", SshPort: 29418, NameSshKeySecret: "ssh-key"},
+				{GitHost: "github.com", HttpsPort: 443, SecretRef: secretRef},
+			},
+			app2ServerIdx:   1,
+			gitOpsServerIdx: 1,
+			wantGitOpsURL:   "https://github.com/company/gitops.git",
+			wantApp1URL:     "ssh://git@gerrit:29418/company/app1",
+			wantApp2URL:     "https://github.com/company/app2.git",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			serverName := func(i int) string { return fmt.Sprintf("git-server-%d", i) }
+			objects := repoURLTestObjects(serverName(tt.app1ServerIdx), serverName(tt.app2ServerIdx), serverName(tt.gitOpsServerIdx))
+
+			for i, spec := range tt.gitServers {
+				objects = append(objects, &codebaseApi.GitServer{
+					ObjectMeta: metav1.ObjectMeta{Name: serverName(i), Namespace: ns},
+					Spec:       spec,
+				})
+			}
+
+			_, cl, _, _ := createRepoURLApplicationSet(t, objects)
+
+			appset, urls := getRepoURLs(t, cl)
+
+			require.NotNil(t, appset.Spec.TemplatePatch)
+			require.Contains(t, *appset.Spec.TemplatePatch, "RepoURL: "+tt.wantGitOpsURL+"\n")
+			require.Equal(t, map[string]string{
+				"app1-stage1": tt.wantApp1URL,
+				"app2-stage1": tt.wantApp2URL,
+			}, urls)
+		})
+	}
+}
+
+func TestArgoApplicationSetManager_RepoURLAfterSwitchToSecretRef(t *testing.T) {
+	t.Parallel()
+
+	objects := append(
+		repoURLTestObjects("git-server", "git-server", "git-server"),
+		&codebaseApi.GitServer{
+			ObjectMeta: metav1.ObjectMeta{Name: "git-server", Namespace: ns},
+			Spec: codebaseApi.GitServerSpec{
+				GitHost:          "github.com",
+				GitUser:          "git",
+				SshPort:          22,
+				HttpsPort:        443,
+				NameSshKeySecret: "ssh-key",
+			},
+		},
+	)
+
+	ctx, cl, m, pipeline := createRepoURLApplicationSet(t, objects)
+
+	before, _ := getRepoURLs(t, cl)
+
+	gitServer := &codebaseApi.GitServer{}
+	require.NoError(t, cl.Get(ctx, client.ObjectKey{Namespace: ns, Name: "git-server"}, gitServer))
+
+	gitServer.Spec.NameSshKeySecret = ""
+	gitServer.Spec.SecretRef = &codebaseApi.GitServerSecretRef{Name: "github-app"}
+
+	require.NoError(t, cl.Update(ctx, gitServer))
+
+	require.NoError(t, m.CreateApplicationSet(ctx, pipeline))
+	require.NoError(t, m.CreateApplicationSetGenerators(ctx, repoURLTestStage("stage1")))
+
+	after, _ := getRepoURLs(t, cl)
+	require.Equal(t, before, after)
+
+	require.NoError(t, m.CreateApplicationSetGenerators(ctx, repoURLTestStage("stage2")))
+
+	appset, urls := getRepoURLs(t, cl)
+	require.Equal(t, before.Spec.TemplatePatch, appset.Spec.TemplatePatch)
+	require.Equal(t, map[string]string{
+		"app1-stage1": "ssh://git@github.com:22/company/app1",
+		"app2-stage1": "ssh://git@github.com:22/company/app2",
+		"app1-stage2": "https://github.com/company/app1.git",
+		"app2-stage2": "https://github.com/company/app2.git",
+	}, urls)
 }
