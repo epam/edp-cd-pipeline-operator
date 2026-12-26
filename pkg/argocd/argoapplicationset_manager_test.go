@@ -1823,6 +1823,20 @@ func TestArgoApplicationSetManager_RepoURL(t *testing.T) {
 			wantApp2URL:   "https://github.example.com:8443/company/app2.git",
 		},
 		{
+			name: "Gerrit with secretRef",
+			gitServers: []codebaseApi.GitServerSpec{
+				{
+					GitHost:     "gerrit.example.com",
+					GitProvider: codebaseApi.GitProviderGerrit,
+					HttpsPort:   443,
+					SecretRef:   &codebaseApi.GitServerSecretRef{Name: "ci-gerrit"},
+				},
+			},
+			wantGitOpsURL: "https://gerrit.example.com/company/gitops.git",
+			wantApp1URL:   "https://gerrit.example.com/company/app1.git",
+			wantApp2URL:   "https://gerrit.example.com/company/app2.git",
+		},
+		{
 			name: "legacy GitHub GitServer that is not switched",
 			gitServers: []codebaseApi.GitServerSpec{
 				{

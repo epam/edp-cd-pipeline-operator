@@ -118,12 +118,11 @@ kind: GitServer
 metadata:
   name: gerrit
 spec:
-  gitHost: gerrit-dev
+  gitHost: gerrit.example.com
   gitProvider: gerrit
-  gitUser: git
   httpsPort: 443
-  nameSshKeySecret: gerrit-ciuser-sshkey
-  sshPort: 30000
+  secretRef:
+    name: ci-gerrit
 
 ---
 apiVersion: v2.edp.epam.com/v1

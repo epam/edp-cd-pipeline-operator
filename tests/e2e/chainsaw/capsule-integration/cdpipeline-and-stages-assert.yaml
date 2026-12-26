@@ -251,7 +251,7 @@ spec:
             imageDigest: ""
             imageTag: NaN
             namespace: krci-mypipeline-dev
-            repoURL: ssh://git@gerrit-dev:30000/test
+            repoURL: https://gerrit.example.com/test.git
             stage: dev
             versionType: default
             customValues: false
@@ -262,7 +262,7 @@ spec:
             imageDigest: ""
             imageTag: NaN
             namespace: custom-namespace
-            repoURL: ssh://git@gerrit-dev:30000/test
+            repoURL: https://gerrit.example.com/test.git
             stage: qa
             versionType: default
             customValues: false
