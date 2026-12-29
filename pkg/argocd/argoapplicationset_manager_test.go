@@ -12,6 +12,7 @@ import (
 	"github.com/go-logr/logr"
 	"github.com/stretchr/testify/require"
 	v1 "k8s.io/apiextensions-apiserver/pkg/apis/apiextensions/v1"
+	k8sErrors "k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/runtime"
 	ctrl "sigs.k8s.io/controller-runtime"
@@ -27,6 +28,8 @@ import (
 const (
 	ns = "default"
 )
+
+var testSecretRef = &codebaseApi.GitServerSecretRef{Name: "git-secret"}
 
 func TestArgoApplicationSetManager_CreateApplicationSet(t *testing.T) {
 	t.Parallel()
@@ -96,9 +99,8 @@ func TestArgoApplicationSetManager_CreateApplicationSet(t *testing.T) {
 								Namespace: ns,
 							},
 							Spec: codebaseApi.GitServerSpec{
-								GitHost: "github.com",
-								GitUser: "git",
-								SshPort: 22,
+								GitHost:   "github.com",
+								SecretRef: testSecretRef,
 							},
 						},
 						&codebaseApi.GitServer{
@@ -107,9 +109,8 @@ func TestArgoApplicationSetManager_CreateApplicationSet(t *testing.T) {
 								Namespace: ns,
 							},
 							Spec: codebaseApi.GitServerSpec{
-								GitHost: "gerrit.com",
-								GitUser: "git",
-								SshPort: 22,
+								GitHost:   "gerrit.example.com",
+								SecretRef: testSecretRef,
 							},
 						},
 					).
@@ -190,9 +191,8 @@ func TestArgoApplicationSetManager_CreateApplicationSet(t *testing.T) {
 								Namespace: ns,
 							},
 							Spec: codebaseApi.GitServerSpec{
-								GitHost: "github.com",
-								GitUser: "git",
-								SshPort: 22,
+								GitHost:   "github.com",
+								SecretRef: testSecretRef,
 							},
 						},
 					).
@@ -255,9 +255,8 @@ func TestArgoApplicationSetManager_CreateApplicationSet(t *testing.T) {
 								Namespace: ns,
 							},
 							Spec: codebaseApi.GitServerSpec{
-								GitHost: "github.com",
-								GitUser: "git",
-								SshPort: 22,
+								GitHost:   "github.com",
+								SecretRef: testSecretRef,
 							},
 						},
 					).
@@ -309,9 +308,8 @@ func TestArgoApplicationSetManager_CreateApplicationSet(t *testing.T) {
 								Namespace: ns,
 							},
 							Spec: codebaseApi.GitServerSpec{
-								GitHost: "github.com",
-								GitUser: "git",
-								SshPort: 22,
+								GitHost:   "github.com",
+								SecretRef: testSecretRef,
 							},
 						},
 					).
@@ -511,8 +509,8 @@ func TestArgoApplicationSetManager_CreateApplicationSetGenerators(t *testing.T) 
 								Namespace: ns,
 							},
 							Spec: codebaseApi.GitServerSpec{
-								GitHost: "github.com",
-								SshPort: 22,
+								GitHost:   "github.com",
+								SecretRef: testSecretRef,
 							},
 						},
 						&codebaseApi.CodebaseImageStream{
@@ -601,7 +599,7 @@ func TestArgoApplicationSetManager_CreateApplicationSetGenerators(t *testing.T) 
 					"app1": `{"cluster":"in-cluster", "codebase":"app1", "gitUrlPath":"company/app1", ` +
 						`"imageRepository":"app1-main-image", "imageDigest":"", "imageTag":"NaN", "namespace":"default", ` +
 						`"stage":"stage1", "versionType":"default", "customValues":false, ` +
-						`"repoURL": "ssh://@github.com:22/company/app1"}`,
+						`"repoURL": "https://github.com/company/app1.git"}`,
 					"app2":   `{"stage":"stage1", "codebase": "app2"}`,
 					"go-app": `{"stage":"should-skip-stage", "codebase": "go-app"}`,
 				}
@@ -662,8 +660,8 @@ func TestArgoApplicationSetManager_CreateApplicationSetGenerators(t *testing.T) 
 								Namespace: ns,
 							},
 							Spec: codebaseApi.GitServerSpec{
-								GitHost: "github.com",
-								SshPort: 22,
+								GitHost:   "github.com",
+								SecretRef: testSecretRef,
 							},
 						},
 						&codebaseApi.CodebaseImageStream{
@@ -705,7 +703,7 @@ func TestArgoApplicationSetManager_CreateApplicationSetGenerators(t *testing.T) 
 					`{"cluster":"in-cluster", "codebase":"app1", "gitUrlPath":"company/app1", `+
 						`"imageRepository":"app1-main-image", "imageDigest":"", "imageTag":"NaN", "namespace":"default", `+
 						`"stage":"stage1", "versionType":"default", "customValues":false, `+
-						`"repoURL": "ssh://@github.com:22/company/app1"}`,
+						`"repoURL": "https://github.com/company/app1.git"}`,
 					string(appset.Spec.Generators[0].List.Elements[0].Raw),
 				)
 			},
@@ -758,8 +756,8 @@ func TestArgoApplicationSetManager_CreateApplicationSetGenerators(t *testing.T) 
 								Namespace: ns,
 							},
 							Spec: codebaseApi.GitServerSpec{
-								GitHost: "github.com",
-								SshPort: 22,
+								GitHost:   "github.com",
+								SecretRef: testSecretRef,
 							},
 						},
 						&codebaseApi.CodebaseImageStream{
@@ -915,8 +913,8 @@ func TestArgoApplicationSetManager_CreateApplicationSetGenerators(t *testing.T) 
 								Namespace: ns,
 							},
 							Spec: codebaseApi.GitServerSpec{
-								GitHost: "github.com",
-								SshPort: 22,
+								GitHost:   "github.com",
+								SecretRef: testSecretRef,
 							},
 						},
 						&argoApi.ApplicationSet{
@@ -1223,10 +1221,10 @@ func TestArgoApplicationSetManager_RemoveApplicationSetGenerators(t *testing.T) 
 										List: &argoApi.ListGenerator{
 											Elements: []v1.JSON{
 												{
-													Raw: []byte(`{"stage":"stage1","codebase":"app1","imageTag":"0.1.0","imageRepository":"registry/app1","imageDigest":"sha256:abc123","cluster":"in-cluster","namespace":"default","repoURL":"ssh://git@github.com:22/company/app1","gitUrlPath":"company/app1","versionType":"default","customValues":false}`),
+													Raw: []byte(`{"stage":"stage1","codebase":"app1","imageTag":"0.1.0","imageRepository":"registry/app1","imageDigest":"sha256:abc123","cluster":"in-cluster","namespace":"default","repoURL":"https://github.com/company/app1.git","gitUrlPath":"company/app1","versionType":"default","customValues":false}`),
 												},
 												{
-													Raw: []byte(`{"stage":"stage2","codebase":"app1","imageTag":"0.2.0","imageRepository":"registry/app1","cluster":"in-cluster","namespace":"ns2","repoURL":"ssh://git@github.com:22/company/app1","gitUrlPath":"company/app1","versionType":"default","customValues":false}`),
+													Raw: []byte(`{"stage":"stage2","codebase":"app1","imageTag":"0.2.0","imageRepository":"registry/app1","cluster":"in-cluster","namespace":"ns2","repoURL":"https://github.com/company/app1.git","gitUrlPath":"company/app1","versionType":"default","customValues":false}`),
 												},
 											},
 										},
@@ -1286,10 +1284,10 @@ func TestArgoApplicationSetManager_RemoveApplicationSetGenerators(t *testing.T) 
 										List: &argoApi.ListGenerator{
 											Elements: []v1.JSON{
 												{
-													Raw: []byte(`{"stage":"stage1","codebase":"app1","imageTag":"0.1.0","imageRepository":"registry/app1","cluster":"in-cluster","namespace":"default","repoURL":"ssh://git@github.com:22/company/app1","gitUrlPath":"company/app1","versionType":"default","customValues":false}`),
+													Raw: []byte(`{"stage":"stage1","codebase":"app1","imageTag":"0.1.0","imageRepository":"registry/app1","cluster":"in-cluster","namespace":"default","repoURL":"https://github.com/company/app1.git","gitUrlPath":"company/app1","versionType":"default","customValues":false}`),
 												},
 												{
-													Raw: []byte(`{"stage":"stage2","codebase":"app2","imageTag":"0.2.0","imageRepository":"registry/app2","imageDigest":"sha256:def456","cluster":"in-cluster","namespace":"ns2","repoURL":"ssh://git@github.com:22/company/app2","gitUrlPath":"company/app2","versionType":"default","customValues":false}`),
+													Raw: []byte(`{"stage":"stage2","codebase":"app2","imageTag":"0.2.0","imageRepository":"registry/app2","imageDigest":"sha256:def456","cluster":"in-cluster","namespace":"ns2","repoURL":"https://github.com/company/app2.git","gitUrlPath":"company/app2","versionType":"default","customValues":false}`),
 												},
 											},
 										},
@@ -1357,7 +1355,7 @@ func Test_generateTemplatePatch(t *testing.T) {
 			"imageDigest":     "",
 			"codebase":        "app1",
 			"stage":           "stage1",
-			"repoURL":         "ssh://github.com/company/app1",
+			"repoURL":         "https://github.com/company/app1.git",
 		},
 	)
 	require.NoError(t, err)
@@ -1389,7 +1387,7 @@ func Test_generateTemplatePatch_missingImageDigest_errors(t *testing.T) {
 			"imageRepository": "repo1",
 			"codebase":        "app1",
 			"stage":           "stage1",
-			"repoURL":         "ssh://github.com/company/app1",
+			"repoURL":         "https://github.com/company/app1.git",
 		},
 	)
 	require.Error(t, err)
@@ -1411,7 +1409,7 @@ func Test_generateTemplatePatch_withDigestValue(t *testing.T) {
 			"imageDigest":     "sha256:abc123def456",
 			"codebase":        "app1",
 			"stage":           "stage1",
-			"repoURL":         "ssh://github.com/company/app1",
+			"repoURL":         "https://github.com/company/app1.git",
 		},
 	)
 	require.NoError(t, err)
@@ -1437,7 +1435,7 @@ func Test_generateApplicationSet_containsImageDigestHelmParam(t *testing.T) {
 		},
 	}
 
-	appset := generateApplicationSet(pipeline, "ssh://git@gerrit:22/gitops")
+	appset := generateApplicationSet(pipeline, "https://gerrit.example.com/gitops.git")
 
 	helmParams := appset.Spec.Template.Spec.Source.Helm.Parameters
 	require.Len(t, helmParams, 3)
@@ -1471,7 +1469,7 @@ func Test_newGeneratorElement_hasEmptyImageDigest(t *testing.T) {
 		ImageRepository: "registry/app1",
 		Cluster:         "in-cluster",
 		Namespace:       "default",
-		RepoURL:         "ssh://git@github.com:22/company/app1",
+		RepoURL:         "https://github.com/company/app1.git",
 		GitUrlPath:      "company/app1",
 		VersionType:     "default",
 		CustomValues:    false,
@@ -1487,7 +1485,7 @@ func Test_newGeneratorElement_hasEmptyImageDigest(t *testing.T) {
 }
 
 func Test_filterAndUpdateElements_preservesOldElementsWithoutImageDigest(t *testing.T) {
-	oldJSON := []byte(`{"stage":"stage1","codebase":"app1","imageTag":"0.1.0","imageRepository":"registry/app1","cluster":"in-cluster","namespace":"default","repoURL":"ssh://git@github.com:22/company/app1","gitUrlPath":"company/app1","versionType":"default","customValues":false}`)
+	oldJSON := []byte(`{"stage":"stage1","codebase":"app1","imageTag":"0.1.0","imageRepository":"registry/app1","cluster":"in-cluster","namespace":"default","repoURL":"https://github.com/company/app1.git","gitUrlPath":"company/app1","versionType":"default","customValues":false}`)
 
 	elements := []v1.JSON{
 		{Raw: oldJSON},
@@ -1501,7 +1499,7 @@ func Test_filterAndUpdateElements_preservesOldElementsWithoutImageDigest(t *test
 		ImageDigest:     "",
 		Cluster:         "in-cluster",
 		Namespace:       "default",
-		RepoURL:         "ssh://git@github.com:22/company/app1",
+		RepoURL:         "https://github.com/company/app1.git",
 		GitUrlPath:      "company/app1",
 		VersionType:     "default",
 		CustomValues:    false,
@@ -1523,10 +1521,10 @@ func Test_filterAndUpdateElements_preservesOldElementsWithoutImageDigest(t *test
 
 func Test_sortElementsByStageAndCodebase_mixedElements(t *testing.T) {
 	oldElement := v1.JSON{
-		Raw: []byte(`{"stage":"stage1","codebase":"app-old","imageTag":"0.1.0","imageRepository":"registry/app-old","cluster":"in-cluster","namespace":"default","repoURL":"ssh://git@github.com:22/company/app-old","gitUrlPath":"company/app-old","versionType":"default","customValues":false}`),
+		Raw: []byte(`{"stage":"stage1","codebase":"app-old","imageTag":"0.1.0","imageRepository":"registry/app-old","cluster":"in-cluster","namespace":"default","repoURL":"https://github.com/company/app-old.git","gitUrlPath":"company/app-old","versionType":"default","customValues":false}`),
 	}
 	newElement := v1.JSON{
-		Raw: []byte(`{"stage":"stage1","codebase":"app-new","imageTag":"NaN","imageRepository":"registry/app-new","imageDigest":"","cluster":"in-cluster","namespace":"default","repoURL":"ssh://git@github.com:22/company/app-new","gitUrlPath":"company/app-new","versionType":"default","customValues":false}`),
+		Raw: []byte(`{"stage":"stage1","codebase":"app-new","imageTag":"NaN","imageRepository":"registry/app-new","imageDigest":"","cluster":"in-cluster","namespace":"default","repoURL":"https://github.com/company/app-new.git","gitUrlPath":"company/app-new","versionType":"default","customValues":false}`),
 	}
 
 	elements := []v1.JSON{newElement, oldElement}
@@ -1548,10 +1546,10 @@ func Test_sortElementsByStageAndCodebase_mixedElements(t *testing.T) {
 
 func Test_processGeneratorListElements_mixedOldAndNewGenerators(t *testing.T) {
 	oldElement := v1.JSON{
-		Raw: []byte(`{"stage":"stage1","codebase":"app1","imageTag":"0.1.0","imageRepository":"registry/app1","cluster":"in-cluster","namespace":"default","repoURL":"ssh://git@github.com:22/company/app1","gitUrlPath":"company/app1","versionType":"default","customValues":false}`),
+		Raw: []byte(`{"stage":"stage1","codebase":"app1","imageTag":"0.1.0","imageRepository":"registry/app1","cluster":"in-cluster","namespace":"default","repoURL":"https://github.com/company/app1.git","gitUrlPath":"company/app1","versionType":"default","customValues":false}`),
 	}
 	otherStageElement := v1.JSON{
-		Raw: []byte(`{"stage":"stage2","codebase":"app1","imageTag":"0.2.0","imageRepository":"registry/app1","cluster":"in-cluster","namespace":"ns2","repoURL":"ssh://git@github.com:22/company/app1","gitUrlPath":"company/app1","versionType":"default","customValues":false}`),
+		Raw: []byte(`{"stage":"stage2","codebase":"app1","imageTag":"0.2.0","imageRepository":"registry/app1","cluster":"in-cluster","namespace":"ns2","repoURL":"https://github.com/company/app1.git","gitUrlPath":"company/app1","versionType":"default","customValues":false}`),
 	}
 
 	generator := &argoApi.ApplicationSetGenerator{
@@ -1568,7 +1566,7 @@ func Test_processGeneratorListElements_mixedOldAndNewGenerators(t *testing.T) {
 		ImageDigest:     "",
 		Cluster:         "in-cluster",
 		Namespace:       "default",
-		RepoURL:         "ssh://git@github.com:22/company/app1",
+		RepoURL:         "https://github.com/company/app1.git",
 		GitUrlPath:      "company/app1",
 		VersionType:     "default",
 		CustomValues:    false,
@@ -1597,89 +1595,6 @@ func Test_processGeneratorListElements_mixedOldAndNewGenerators(t *testing.T) {
 	}
 
 	require.True(t, foundStage2, "stage2 element must be preserved")
-}
-
-func Test_sshRepoURL(t *testing.T) {
-	t.Parallel()
-
-	tests := []struct {
-		name       string
-		spec       codebaseApi.GitServerSpec
-		gitUrlPath string
-		want       string
-	}{
-		{
-			name: "bitbucket cloud uses ssh.bitbucket.org",
-			spec: codebaseApi.GitServerSpec{
-				GitHost:     "bitbucket.org",
-				GitProvider: codebaseApi.GitProviderBitbucket,
-				GitUser:     "git",
-				SshPort:     22,
-			},
-			gitUrlPath: "/workspace/app1",
-			want:       "ssh://git@ssh.bitbucket.org:22/workspace/app1",
-		},
-		{
-			name: "self-hosted bitbucket keeps host",
-			spec: codebaseApi.GitServerSpec{
-				GitHost:     "bitbucket.example.com",
-				GitProvider: codebaseApi.GitProviderBitbucket,
-				GitUser:     "git",
-				SshPort:     7999,
-			},
-			gitUrlPath: "/project/app1",
-			want:       "ssh://git@bitbucket.example.com:7999/project/app1",
-		},
-		{
-			name: "github keeps host",
-			spec: codebaseApi.GitServerSpec{
-				GitHost:     "github.com",
-				GitProvider: codebaseApi.GitProviderGithub,
-				GitUser:     "git",
-				SshPort:     22,
-			},
-			gitUrlPath: "/company/app1",
-			want:       "ssh://git@github.com:22/company/app1",
-		},
-		{
-			name: "gitlab without SSH port uses 22",
-			spec: codebaseApi.GitServerSpec{
-				GitHost:     "gitlab.com",
-				GitProvider: codebaseApi.GitProviderGitlab,
-				GitUser:     "git",
-			},
-			gitUrlPath: "/company/app1",
-			want:       "ssh://git@gitlab.com:22/company/app1",
-		},
-		{
-			name: "bitbucket without SSH port uses 22",
-			spec: codebaseApi.GitServerSpec{
-				GitHost:     "bitbucket.org",
-				GitProvider: codebaseApi.GitProviderBitbucket,
-				GitUser:     "git",
-			},
-			gitUrlPath: "/workspace/app1",
-			want:       "ssh://git@ssh.bitbucket.org:22/workspace/app1",
-		},
-		{
-			name: "gerrit has no default SSH port",
-			spec: codebaseApi.GitServerSpec{
-				GitHost:     "gerrit",
-				GitProvider: codebaseApi.GitProviderGerrit,
-				GitUser:     "git",
-			},
-			gitUrlPath: "/company/app1",
-			want:       "ssh://git@gerrit:0/company/app1",
-		},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			t.Parallel()
-
-			require.Equal(t, tt.want, sshRepoURL(&codebaseApi.GitServer{Spec: tt.spec}, tt.gitUrlPath))
-		})
-	}
 }
 
 func repoURLTestObjects(app1Server, app2Server, gitOpsServer string) []client.Object {
@@ -1734,7 +1649,7 @@ func repoURLTestStage(name string) *cdPipeApi.Stage {
 	}
 }
 
-func createRepoURLApplicationSet(t *testing.T, objects []client.Object) (
+func newRepoURLTestManager(t *testing.T, objects []client.Object) (
 	context.Context,
 	client.Client,
 	*ArgoApplicationSetManager,
@@ -1749,15 +1664,12 @@ func createRepoURLApplicationSet(t *testing.T, objects []client.Object) (
 	require.NoError(t, codebaseApi.AddToScheme(scheme))
 
 	cl := fake.NewClientBuilder().WithScheme(scheme).WithObjects(objects...).Build()
-	m := NewArgoApplicationSetManager(cl)
 	ctx := ctrl.LoggerInto(context.Background(), logr.Discard())
 
 	pipeline := &cdPipeApi.CDPipeline{}
 	require.NoError(t, cl.Get(ctx, client.ObjectKey{Namespace: ns, Name: "pipe1"}, pipeline))
-	require.NoError(t, m.CreateApplicationSet(ctx, pipeline))
-	require.NoError(t, m.CreateApplicationSetGenerators(ctx, repoURLTestStage("stage1")))
 
-	return ctx, cl, m, pipeline
+	return ctx, cl, NewArgoApplicationSetManager(cl), pipeline
 }
 
 func getRepoURLs(t *testing.T, cl client.Client) (*argoApi.ApplicationSet, map[string]string) {
@@ -1783,12 +1695,9 @@ func getRepoURLs(t *testing.T, cl client.Client) (*argoApi.ApplicationSet, map[s
 func TestArgoApplicationSetManager_RepoURL(t *testing.T) {
 	t.Parallel()
 
-	secretRef := &codebaseApi.GitServerSecretRef{Name: "github-app"}
-
 	tests := []struct {
 		name            string
 		gitServers      []codebaseApi.GitServerSpec
-		app1ServerIdx   int
 		app2ServerIdx   int
 		gitOpsServerIdx int
 		wantGitOpsURL   string
@@ -1796,34 +1705,34 @@ func TestArgoApplicationSetManager_RepoURL(t *testing.T) {
 		wantApp2URL     string
 	}{
 		{
-			name: "secretRef without SSH port",
+			name: "GitHub",
 			gitServers: []codebaseApi.GitServerSpec{
-				{GitHost: "github.com", GitProvider: codebaseApi.GitProviderGithub, SecretRef: secretRef},
+				{GitHost: "github.example.com", GitProvider: codebaseApi.GitProviderGithub, SecretRef: testSecretRef},
 			},
-			wantGitOpsURL: "https://github.com/company/gitops.git",
-			wantApp1URL:   "https://github.com/company/app1.git",
-			wantApp2URL:   "https://github.com/company/app2.git",
+			wantGitOpsURL: "https://github.example.com/company/gitops.git",
+			wantApp1URL:   "https://github.example.com/company/app1.git",
+			wantApp2URL:   "https://github.example.com/company/app2.git",
 		},
 		{
-			name: "secretRef with port 443",
+			name: "GitLab",
 			gitServers: []codebaseApi.GitServerSpec{
-				{GitHost: "github.com", HttpsPort: 443, SshPort: 22, GitUser: "git", SecretRef: secretRef},
+				{GitHost: "gitlab.example.com", GitProvider: codebaseApi.GitProviderGitlab, SecretRef: testSecretRef},
 			},
-			wantGitOpsURL: "https://github.com/company/gitops.git",
-			wantApp1URL:   "https://github.com/company/app1.git",
-			wantApp2URL:   "https://github.com/company/app2.git",
+			wantGitOpsURL: "https://gitlab.example.com/company/gitops.git",
+			wantApp1URL:   "https://gitlab.example.com/company/app1.git",
+			wantApp2URL:   "https://gitlab.example.com/company/app2.git",
 		},
 		{
-			name: "secretRef with another port",
+			name: "Bitbucket Cloud",
 			gitServers: []codebaseApi.GitServerSpec{
-				{GitHost: "github.example.com", HttpsPort: 8443, SecretRef: secretRef},
+				{GitHost: "bitbucket.org", GitProvider: codebaseApi.GitProviderBitbucket, SecretRef: testSecretRef},
 			},
-			wantGitOpsURL: "https://github.example.com:8443/company/gitops.git",
-			wantApp1URL:   "https://github.example.com:8443/company/app1.git",
-			wantApp2URL:   "https://github.example.com:8443/company/app2.git",
+			wantGitOpsURL: "https://bitbucket.org/company/gitops.git",
+			wantApp1URL:   "https://bitbucket.org/company/app1.git",
+			wantApp2URL:   "https://bitbucket.org/company/app2.git",
 		},
 		{
-			name: "Gerrit with secretRef",
+			name: "Gerrit",
 			gitServers: []codebaseApi.GitServerSpec{
 				{
 					GitHost:     "gerrit.example.com",
@@ -1837,44 +1746,25 @@ func TestArgoApplicationSetManager_RepoURL(t *testing.T) {
 			wantApp2URL:   "https://gerrit.example.com/company/app2.git",
 		},
 		{
-			name: "legacy GitHub GitServer that is not switched",
+			name: "port other than 443",
 			gitServers: []codebaseApi.GitServerSpec{
-				{
-					GitHost:          "github.com",
-					GitProvider:      codebaseApi.GitProviderGithub,
-					GitUser:          "git",
-					SshPort:          22,
-					HttpsPort:        443,
-					NameSshKeySecret: "ssh-key",
-				},
+				{GitHost: "github.example.com", HttpsPort: 8443, SecretRef: testSecretRef},
 			},
-			wantGitOpsURL: "ssh://git@github.com:22/company/gitops",
-			wantApp1URL:   "ssh://git@github.com:22/company/app1",
-			wantApp2URL:   "ssh://git@github.com:22/company/app2",
+			wantGitOpsURL: "https://github.example.com:8443/company/gitops.git",
+			wantApp1URL:   "https://github.example.com:8443/company/app1.git",
+			wantApp2URL:   "https://github.example.com:8443/company/app2.git",
 		},
 		{
-			name: "secretRef codebases with a legacy GitOps GitServer",
+			name: "each repository uses its own GitServer",
 			gitServers: []codebaseApi.GitServerSpec{
-				{GitHost: "gerrit", GitUser: "git", SshPort: 29418, NameSshKeySecret: "ssh-key"},
-				{GitHost: "github.com", HttpsPort: 443, SecretRef: secretRef},
-			},
-			app1ServerIdx: 1,
-			app2ServerIdx: 1,
-			wantGitOpsURL: "ssh://git@gerrit:29418/company/gitops",
-			wantApp1URL:   "https://github.com/company/app1.git",
-			wantApp2URL:   "https://github.com/company/app2.git",
-		},
-		{
-			name: "mixed codebases with a secretRef GitOps GitServer",
-			gitServers: []codebaseApi.GitServerSpec{
-				{GitHost: "gerrit", GitUser: "git", SshPort: 29418, NameSshKeySecret: "ssh-key"},
-				{GitHost: "github.com", HttpsPort: 443, SecretRef: secretRef},
+				{GitHost: "gerrit.example.com", GitProvider: codebaseApi.GitProviderGerrit, SecretRef: testSecretRef},
+				{GitHost: "github.example.com", GitProvider: codebaseApi.GitProviderGithub, SecretRef: testSecretRef},
 			},
 			app2ServerIdx:   1,
 			gitOpsServerIdx: 1,
-			wantGitOpsURL:   "https://github.com/company/gitops.git",
-			wantApp1URL:     "ssh://git@gerrit:29418/company/app1",
-			wantApp2URL:     "https://github.com/company/app2.git",
+			wantGitOpsURL:   "https://github.example.com/company/gitops.git",
+			wantApp1URL:     "https://gerrit.example.com/company/app1.git",
+			wantApp2URL:     "https://github.example.com/company/app2.git",
 		},
 	}
 
@@ -1883,7 +1773,7 @@ func TestArgoApplicationSetManager_RepoURL(t *testing.T) {
 			t.Parallel()
 
 			serverName := func(i int) string { return fmt.Sprintf("git-server-%d", i) }
-			objects := repoURLTestObjects(serverName(tt.app1ServerIdx), serverName(tt.app2ServerIdx), serverName(tt.gitOpsServerIdx))
+			objects := repoURLTestObjects(serverName(0), serverName(tt.app2ServerIdx), serverName(tt.gitOpsServerIdx))
 
 			for i, spec := range tt.gitServers {
 				objects = append(objects, &codebaseApi.GitServer{
@@ -1892,7 +1782,10 @@ func TestArgoApplicationSetManager_RepoURL(t *testing.T) {
 				})
 			}
 
-			_, cl, _, _ := createRepoURLApplicationSet(t, objects)
+			ctx, cl, m, pipeline := newRepoURLTestManager(t, objects)
+
+			require.NoError(t, m.CreateApplicationSet(ctx, pipeline))
+			require.NoError(t, m.CreateApplicationSetGenerators(ctx, repoURLTestStage("stage1")))
 
 			appset, urls := getRepoURLs(t, cl)
 
@@ -1906,34 +1799,138 @@ func TestArgoApplicationSetManager_RepoURL(t *testing.T) {
 	}
 }
 
-func TestArgoApplicationSetManager_RepoURLAfterSwitchToSecretRef(t *testing.T) {
+func repoURLTestGitServer(name string, secretRef *codebaseApi.GitServerSecretRef) *codebaseApi.GitServer {
+	return &codebaseApi.GitServer{
+		ObjectMeta: metav1.ObjectMeta{Name: name, Namespace: ns},
+		Spec:       codebaseApi.GitServerSpec{GitHost: "github.example.com", SecretRef: secretRef},
+	}
+}
+
+func TestArgoApplicationSetManager_GitOpsGitServerWithoutSecretRef(t *testing.T) {
 	t.Parallel()
 
 	objects := append(
-		repoURLTestObjects("git-server", "git-server", "git-server"),
-		&codebaseApi.GitServer{
-			ObjectMeta: metav1.ObjectMeta{Name: "git-server", Namespace: ns},
-			Spec: codebaseApi.GitServerSpec{
-				GitHost:          "github.com",
-				GitUser:          "git",
-				SshPort:          22,
-				HttpsPort:        443,
-				NameSshKeySecret: "ssh-key",
+		repoURLTestObjects("git-server", "git-server", "no-secret"),
+		repoURLTestGitServer("git-server", testSecretRef),
+		repoURLTestGitServer("no-secret", nil),
+	)
+
+	ctx, cl, m, pipeline := newRepoURLTestManager(t, objects)
+
+	err := m.CreateApplicationSet(ctx, pipeline)
+	require.ErrorContains(t, err, "GitServer no-secret has no secretRef")
+	require.ErrorContains(t, err, "see the GitServer status")
+
+	err = m.CreateApplicationSetGenerators(ctx, repoURLTestStage("stage1"))
+	require.ErrorContains(t, err, "failed to get ArgoApplicationSet")
+	require.ErrorContains(t, err, "GitServer no-secret has no secretRef")
+
+	err = cl.Get(ctx, client.ObjectKey{Namespace: ns, Name: "pipe1"}, &argoApi.ApplicationSet{})
+	require.True(t, k8sErrors.IsNotFound(err), "ApplicationSet must not be created")
+}
+
+func TestArgoApplicationSetManager_CodebaseGitServerWithoutSecretRef(t *testing.T) {
+	t.Parallel()
+
+	objects := append(
+		repoURLTestObjects("git-server", "no-secret", "git-server"),
+		repoURLTestGitServer("git-server", testSecretRef),
+		repoURLTestGitServer("no-secret", nil),
+	)
+
+	ctx, cl, m, pipeline := newRepoURLTestManager(t, objects)
+
+	require.NoError(t, m.CreateApplicationSet(ctx, pipeline))
+
+	before, _ := getRepoURLs(t, cl)
+
+	err := m.CreateApplicationSetGenerators(ctx, repoURLTestStage("stage1"))
+	require.ErrorContains(t, err, "GitServer no-secret has no secretRef")
+	require.ErrorContains(t, err, "see the GitServer status")
+
+	after, _ := getRepoURLs(t, cl)
+	require.Equal(t, before, after)
+}
+
+func TestArgoApplicationSetManager_ErrorNamesFirstApplicationGitServer(t *testing.T) {
+	t.Parallel()
+
+	objects := append(
+		repoURLTestObjects("no-secret-1", "no-secret-2", "git-server"),
+		repoURLTestGitServer("git-server", testSecretRef),
+		repoURLTestGitServer("no-secret-1", nil),
+		repoURLTestGitServer("no-secret-2", nil),
+	)
+
+	ctx, _, m, pipeline := newRepoURLTestManager(t, objects)
+
+	require.NoError(t, m.CreateApplicationSet(ctx, pipeline))
+
+	// Map iteration order is random: one call does not prove the order.
+	for range 200 {
+		err := m.CreateApplicationSetGenerators(ctx, repoURLTestStage("stage1"))
+		require.ErrorContains(t, err, "GitServer no-secret-1 has no secretRef")
+	}
+}
+
+func TestArgoApplicationSetManager_StoredElementsWithGitServerWithoutSecretRef(t *testing.T) {
+	t.Parallel()
+
+	objects := append(
+		repoURLTestObjects("git-server", "no-secret", "git-server"),
+		repoURLTestGitServer("git-server", testSecretRef),
+		repoURLTestGitServer("no-secret", nil),
+		&argoApi.ApplicationSet{
+			ObjectMeta: metav1.ObjectMeta{Name: "pipe1", Namespace: ns},
+			Spec: argoApi.ApplicationSetSpec{
+				Generators: []argoApi.ApplicationSetGenerator{{
+					List: &argoApi.ListGenerator{Elements: []v1.JSON{
+						{Raw: []byte(`{"stage":"stage1","codebase":"app1"}`)},
+						{Raw: []byte(`{"stage":"stage1","codebase":"app2"}`)},
+					}},
+				}},
 			},
 		},
 	)
 
-	ctx, cl, m, pipeline := createRepoURLApplicationSet(t, objects)
+	ctx, cl, m, _ := newRepoURLTestManager(t, objects)
 
 	before, _ := getRepoURLs(t, cl)
 
-	gitServer := &codebaseApi.GitServer{}
-	require.NoError(t, cl.Get(ctx, client.ObjectKey{Namespace: ns, Name: "git-server"}, gitServer))
+	err := m.CreateApplicationSetGenerators(ctx, repoURLTestStage("stage1"))
+	require.ErrorContains(t, err, "GitServer no-secret has no secretRef")
 
-	gitServer.Spec.NameSshKeySecret = ""
-	gitServer.Spec.SecretRef = &codebaseApi.GitServerSecretRef{Name: "github-app"}
+	after, _ := getRepoURLs(t, cl)
+	require.Equal(t, before, after)
+}
 
-	require.NoError(t, cl.Update(ctx, gitServer))
+func TestArgoApplicationSetManager_KeepsStoredRepoURL(t *testing.T) {
+	t.Parallel()
+
+	storedElement := func(app string) v1.JSON {
+		return v1.JSON{Raw: fmt.Appendf(nil,
+			`{"stage":"stage1","codebase":%q,"repoURL":"https://stored.example.com/%s"}`, app, app,
+		)}
+	}
+	templatePatch := "RepoURL: https://stored.example.com/gitops\n"
+
+	objects := append(
+		repoURLTestObjects("git-server", "git-server", "git-server"),
+		repoURLTestGitServer("git-server", testSecretRef),
+		&argoApi.ApplicationSet{
+			ObjectMeta: metav1.ObjectMeta{Name: "pipe1", Namespace: ns},
+			Spec: argoApi.ApplicationSetSpec{
+				TemplatePatch: &templatePatch,
+				Generators: []argoApi.ApplicationSetGenerator{{
+					List: &argoApi.ListGenerator{Elements: []v1.JSON{storedElement("app1"), storedElement("app2")}},
+				}},
+			},
+		},
+	)
+
+	ctx, cl, m, pipeline := newRepoURLTestManager(t, objects)
+
+	before, _ := getRepoURLs(t, cl)
 
 	require.NoError(t, m.CreateApplicationSet(ctx, pipeline))
 	require.NoError(t, m.CreateApplicationSetGenerators(ctx, repoURLTestStage("stage1")))
@@ -1944,11 +1941,11 @@ func TestArgoApplicationSetManager_RepoURLAfterSwitchToSecretRef(t *testing.T) {
 	require.NoError(t, m.CreateApplicationSetGenerators(ctx, repoURLTestStage("stage2")))
 
 	appset, urls := getRepoURLs(t, cl)
-	require.Equal(t, before.Spec.TemplatePatch, appset.Spec.TemplatePatch)
+	require.Equal(t, &templatePatch, appset.Spec.TemplatePatch)
 	require.Equal(t, map[string]string{
-		"app1-stage1": "ssh://git@github.com:22/company/app1",
-		"app2-stage1": "ssh://git@github.com:22/company/app2",
-		"app1-stage2": "https://github.com/company/app1.git",
-		"app2-stage2": "https://github.com/company/app2.git",
+		"app1-stage1": "https://stored.example.com/app1",
+		"app2-stage1": "https://stored.example.com/app2",
+		"app1-stage2": "https://github.example.com/company/app1.git",
+		"app2-stage2": "https://github.example.com/company/app2.git",
 	}, urls)
 }
