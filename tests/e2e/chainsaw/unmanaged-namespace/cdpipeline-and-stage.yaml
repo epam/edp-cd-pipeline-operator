@@ -53,9 +53,8 @@ kind: GitServer
 metadata:
   name: gerrit
 spec:
-  gitHost: gerrit.example.com
+  url: https://gerrit.example.com
   gitProvider: gerrit
-  httpsPort: 443
   secretRef:
     name: ci-gerrit
 
