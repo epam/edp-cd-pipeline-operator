@@ -99,7 +99,7 @@ func TestArgoApplicationSetManager_CreateApplicationSet(t *testing.T) {
 								Namespace: ns,
 							},
 							Spec: codebaseApi.GitServerSpec{
-								GitHost:   "github.com",
+								URL:       "https://github.com",
 								SecretRef: testSecretRef,
 							},
 						},
@@ -109,7 +109,7 @@ func TestArgoApplicationSetManager_CreateApplicationSet(t *testing.T) {
 								Namespace: ns,
 							},
 							Spec: codebaseApi.GitServerSpec{
-								GitHost:   "gerrit.example.com",
+								URL:       "https://gerrit.example.com",
 								SecretRef: testSecretRef,
 							},
 						},
@@ -191,7 +191,7 @@ func TestArgoApplicationSetManager_CreateApplicationSet(t *testing.T) {
 								Namespace: ns,
 							},
 							Spec: codebaseApi.GitServerSpec{
-								GitHost:   "github.com",
+								URL:       "https://github.com",
 								SecretRef: testSecretRef,
 							},
 						},
@@ -255,7 +255,7 @@ func TestArgoApplicationSetManager_CreateApplicationSet(t *testing.T) {
 								Namespace: ns,
 							},
 							Spec: codebaseApi.GitServerSpec{
-								GitHost:   "github.com",
+								URL:       "https://github.com",
 								SecretRef: testSecretRef,
 							},
 						},
@@ -308,7 +308,7 @@ func TestArgoApplicationSetManager_CreateApplicationSet(t *testing.T) {
 								Namespace: ns,
 							},
 							Spec: codebaseApi.GitServerSpec{
-								GitHost:   "github.com",
+								URL:       "https://github.com",
 								SecretRef: testSecretRef,
 							},
 						},
@@ -509,7 +509,7 @@ func TestArgoApplicationSetManager_CreateApplicationSetGenerators(t *testing.T) 
 								Namespace: ns,
 							},
 							Spec: codebaseApi.GitServerSpec{
-								GitHost:   "github.com",
+								URL:       "https://github.com",
 								SecretRef: testSecretRef,
 							},
 						},
@@ -660,7 +660,7 @@ func TestArgoApplicationSetManager_CreateApplicationSetGenerators(t *testing.T) 
 								Namespace: ns,
 							},
 							Spec: codebaseApi.GitServerSpec{
-								GitHost:   "github.com",
+								URL:       "https://github.com",
 								SecretRef: testSecretRef,
 							},
 						},
@@ -756,7 +756,7 @@ func TestArgoApplicationSetManager_CreateApplicationSetGenerators(t *testing.T) 
 								Namespace: ns,
 							},
 							Spec: codebaseApi.GitServerSpec{
-								GitHost:   "github.com",
+								URL:       "https://github.com",
 								SecretRef: testSecretRef,
 							},
 						},
@@ -913,7 +913,7 @@ func TestArgoApplicationSetManager_CreateApplicationSetGenerators(t *testing.T) 
 								Namespace: ns,
 							},
 							Spec: codebaseApi.GitServerSpec{
-								GitHost:   "github.com",
+								URL:       "https://github.com",
 								SecretRef: testSecretRef,
 							},
 						},
@@ -1707,7 +1707,7 @@ func TestArgoApplicationSetManager_RepoURL(t *testing.T) {
 		{
 			name: "GitHub",
 			gitServers: []codebaseApi.GitServerSpec{
-				{GitHost: "github.example.com", GitProvider: codebaseApi.GitProviderGithub, SecretRef: testSecretRef},
+				{URL: "https://github.example.com", GitProvider: codebaseApi.GitProviderGithub, SecretRef: testSecretRef},
 			},
 			wantGitOpsURL: "https://github.example.com/company/gitops.git",
 			wantApp1URL:   "https://github.example.com/company/app1.git",
@@ -1716,7 +1716,7 @@ func TestArgoApplicationSetManager_RepoURL(t *testing.T) {
 		{
 			name: "GitLab",
 			gitServers: []codebaseApi.GitServerSpec{
-				{GitHost: "gitlab.example.com", GitProvider: codebaseApi.GitProviderGitlab, SecretRef: testSecretRef},
+				{URL: "https://gitlab.example.com", GitProvider: codebaseApi.GitProviderGitlab, SecretRef: testSecretRef},
 			},
 			wantGitOpsURL: "https://gitlab.example.com/company/gitops.git",
 			wantApp1URL:   "https://gitlab.example.com/company/app1.git",
@@ -1725,7 +1725,7 @@ func TestArgoApplicationSetManager_RepoURL(t *testing.T) {
 		{
 			name: "Bitbucket Cloud",
 			gitServers: []codebaseApi.GitServerSpec{
-				{GitHost: "bitbucket.org", GitProvider: codebaseApi.GitProviderBitbucket, SecretRef: testSecretRef},
+				{URL: "https://bitbucket.org", GitProvider: codebaseApi.GitProviderBitbucket, SecretRef: testSecretRef},
 			},
 			wantGitOpsURL: "https://bitbucket.org/company/gitops.git",
 			wantApp1URL:   "https://bitbucket.org/company/app1.git",
@@ -1735,9 +1735,8 @@ func TestArgoApplicationSetManager_RepoURL(t *testing.T) {
 			name: "Gerrit",
 			gitServers: []codebaseApi.GitServerSpec{
 				{
-					GitHost:     "gerrit.example.com",
+					URL:         "https://gerrit.example.com",
 					GitProvider: codebaseApi.GitProviderGerrit,
-					HttpsPort:   443,
 					SecretRef:   &codebaseApi.GitServerSecretRef{Name: "ci-gerrit"},
 				},
 			},
@@ -1748,7 +1747,7 @@ func TestArgoApplicationSetManager_RepoURL(t *testing.T) {
 		{
 			name: "port other than 443",
 			gitServers: []codebaseApi.GitServerSpec{
-				{GitHost: "github.example.com", HttpsPort: 8443, SecretRef: testSecretRef},
+				{URL: "https://github.example.com:8443", SecretRef: testSecretRef},
 			},
 			wantGitOpsURL: "https://github.example.com:8443/company/gitops.git",
 			wantApp1URL:   "https://github.example.com:8443/company/app1.git",
@@ -1757,8 +1756,8 @@ func TestArgoApplicationSetManager_RepoURL(t *testing.T) {
 		{
 			name: "each repository uses its own GitServer",
 			gitServers: []codebaseApi.GitServerSpec{
-				{GitHost: "gerrit.example.com", GitProvider: codebaseApi.GitProviderGerrit, SecretRef: testSecretRef},
-				{GitHost: "github.example.com", GitProvider: codebaseApi.GitProviderGithub, SecretRef: testSecretRef},
+				{URL: "https://gerrit.example.com", GitProvider: codebaseApi.GitProviderGerrit, SecretRef: testSecretRef},
+				{URL: "https://github.example.com", GitProvider: codebaseApi.GitProviderGithub, SecretRef: testSecretRef},
 			},
 			app2ServerIdx:   1,
 			gitOpsServerIdx: 1,
@@ -1802,7 +1801,21 @@ func TestArgoApplicationSetManager_RepoURL(t *testing.T) {
 func repoURLTestGitServer(name string, secretRef *codebaseApi.GitServerSecretRef) *codebaseApi.GitServer {
 	return &codebaseApi.GitServer{
 		ObjectMeta: metav1.ObjectMeta{Name: name, Namespace: ns},
-		Spec:       codebaseApi.GitServerSpec{GitHost: "github.example.com", SecretRef: secretRef},
+		Spec:       codebaseApi.GitServerSpec{URL: "https://github.example.com", SecretRef: secretRef},
+	}
+}
+
+func repoURLTestApplicationSet() *argoApi.ApplicationSet {
+	return &argoApi.ApplicationSet{
+		ObjectMeta: metav1.ObjectMeta{Name: "pipe1", Namespace: ns},
+		Spec: argoApi.ApplicationSetSpec{
+			Generators: []argoApi.ApplicationSetGenerator{{
+				List: &argoApi.ListGenerator{Elements: []v1.JSON{
+					{Raw: []byte(`{"stage":"stage1","codebase":"app1"}`)},
+					{Raw: []byte(`{"stage":"stage1","codebase":"app2"}`)},
+				}},
+			}},
+		},
 	}
 }
 
@@ -1852,6 +1865,84 @@ func TestArgoApplicationSetManager_CodebaseGitServerWithoutSecretRef(t *testing.
 	require.Equal(t, before, after)
 }
 
+var refusedURLs = map[string]string{
+	"empty value": "",
+	"http":        "http://github.example.com",
+	"path":        "https://github.example.com/group",
+	"credentials": "https://user:fake-password@github.example.com",
+	"port 443":    "https://github.example.com:443",
+}
+
+func refusedGitServer(url string) *codebaseApi.GitServer {
+	gitServer := repoURLTestGitServer("refused", testSecretRef)
+	gitServer.Spec.URL = url
+
+	return gitServer
+}
+
+func requireURLRefused(t *testing.T, err error, url string) {
+	t.Helper()
+
+	require.ErrorContains(t, err, "GitServer refused")
+	require.ErrorContains(t, err, "spec.url")
+	require.NotContains(t, err.Error(), "fake-password")
+
+	if url != "" {
+		require.NotContains(t, err.Error(), url)
+	}
+}
+
+func TestArgoApplicationSetManager_GitOpsGitServerWithRefusedURL(t *testing.T) {
+	t.Parallel()
+
+	for name, url := range refusedURLs {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			objects := append(
+				repoURLTestObjects("git-server", "git-server", "refused"),
+				repoURLTestGitServer("git-server", testSecretRef),
+				refusedGitServer(url),
+			)
+
+			ctx, cl, m, pipeline := newRepoURLTestManager(t, objects)
+
+			requireURLRefused(t, m.CreateApplicationSet(ctx, pipeline), url)
+			requireURLRefused(t, m.CreateApplicationSetGenerators(ctx, repoURLTestStage("stage1")), url)
+
+			err := cl.Get(ctx, client.ObjectKey{Namespace: ns, Name: "pipe1"}, &argoApi.ApplicationSet{})
+			require.True(t, k8sErrors.IsNotFound(err), "ApplicationSet must not be created")
+		})
+	}
+}
+
+func TestArgoApplicationSetManager_CodebaseGitServerWithRefusedURL(t *testing.T) {
+	t.Parallel()
+
+	for name, url := range refusedURLs {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			objects := append(
+				repoURLTestObjects("git-server", "refused", "git-server"),
+				repoURLTestGitServer("git-server", testSecretRef),
+				refusedGitServer(url),
+				repoURLTestApplicationSet(),
+			)
+
+			ctx, cl, m, _ := newRepoURLTestManager(t, objects)
+
+			before, _ := getRepoURLs(t, cl)
+
+			requireURLRefused(t, m.CreateApplicationSetGenerators(ctx, repoURLTestStage("stage1")), url)
+			requireURLRefused(t, m.CreateApplicationSetGenerators(ctx, repoURLTestStage("stage2")), url)
+
+			after, _ := getRepoURLs(t, cl)
+			require.Equal(t, before, after)
+		})
+	}
+}
+
 func TestArgoApplicationSetManager_ErrorNamesFirstApplicationGitServer(t *testing.T) {
 	t.Parallel()
 
@@ -1880,17 +1971,7 @@ func TestArgoApplicationSetManager_StoredElementsWithGitServerWithoutSecretRef(t
 		repoURLTestObjects("git-server", "no-secret", "git-server"),
 		repoURLTestGitServer("git-server", testSecretRef),
 		repoURLTestGitServer("no-secret", nil),
-		&argoApi.ApplicationSet{
-			ObjectMeta: metav1.ObjectMeta{Name: "pipe1", Namespace: ns},
-			Spec: argoApi.ApplicationSetSpec{
-				Generators: []argoApi.ApplicationSetGenerator{{
-					List: &argoApi.ListGenerator{Elements: []v1.JSON{
-						{Raw: []byte(`{"stage":"stage1","codebase":"app1"}`)},
-						{Raw: []byte(`{"stage":"stage1","codebase":"app2"}`)},
-					}},
-				}},
-			},
-		},
+		repoURLTestApplicationSet(),
 	)
 
 	ctx, cl, m, _ := newRepoURLTestManager(t, objects)

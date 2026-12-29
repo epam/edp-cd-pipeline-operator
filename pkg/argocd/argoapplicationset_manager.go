@@ -374,7 +374,12 @@ func repoURL(gitServer *codebaseApi.GitServer, gitUrlPath string) (string, error
 		return "", fmt.Errorf("failed to build repository URL: %w", err)
 	}
 
-	return gitServer.GetHTTPSRepositoryURL(gitUrlPath), nil
+	url, err := gitServer.GetHTTPSRepositoryURL(gitUrlPath)
+	if err != nil {
+		return "", fmt.Errorf("failed to build repository URL: %w", err)
+	}
+
+	return url, nil
 }
 
 func generateTemplatePatch(pipeline, gitopsUrl string) string {
