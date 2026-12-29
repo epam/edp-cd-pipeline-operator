@@ -37,12 +37,7 @@ type generatorElement struct {
 	CustomValues    bool   `json:"customValues"`
 }
 
-const (
-	codebaseTypeSystem    = "system"
-	bitbucketCloudHost    = "bitbucket.org"
-	bitbucketCloudSSHHost = "ssh.bitbucket.org"
-	defaultSSHPort        = 22
-)
+const codebaseTypeSystem = "system"
 
 var gitOpsCodebaseLabels = map[string]string{
 	"app.edp.epam.com/codebaseType": "system",
@@ -120,6 +115,13 @@ func (c *ArgoApplicationSetManager) CreateApplicationSetGenerators(ctx context.C
 		Namespace: stage.Namespace,
 		Name:      pipeline.Name,
 	}, appset); err != nil {
+		// The CDPipeline creates no ApplicationSet without a GitOps repository URL.
+		if errors.IsNotFound(err) {
+			if _, urlErr := c.getGitOpsRepoUrl(ctx, stage.Namespace); urlErr != nil {
+				return fmt.Errorf("failed to get ArgoApplicationSet: %w: %w", err, urlErr)
+			}
+		}
+
 		return fmt.Errorf("failed to get ArgoApplicationSet: %w", err)
 	}
 
@@ -224,7 +226,8 @@ func (c *ArgoApplicationSetManager) makeStageGenerators(
 ) (map[string]apiextensionsv1.JSON, error) {
 	stageGenerators := make(map[string]apiextensionsv1.JSON, len(codebases))
 
-	for k := range codebases {
+	// Sorted: the Stage status reports the same error on each retry.
+	for _, k := range slices.Sorted(maps.Keys(codebases)) {
 		spec := codebases[k].Spec
 
 		image, err := c.getImageRepo(ctx, codebases[k].Namespace, codebases[k].Name, spec.DefaultBranch)
@@ -237,6 +240,11 @@ func (c *ArgoApplicationSetManager) makeStageGenerators(
 			return nil, fmt.Errorf("git server %s not found", spec.GitServer)
 		}
 
+		url, err := repoURL(&gitServer, spec.GitUrlPath)
+		if err != nil {
+			return nil, err
+		}
+
 		gen := generatorElement{
 			Stage:           stage.Spec.Name,
 			Codebase:        codebases[k].Name,
@@ -244,7 +252,7 @@ func (c *ArgoApplicationSetManager) makeStageGenerators(
 			ImageRepository: image,
 			Cluster:         stage.Spec.ClusterName,
 			Namespace:       stage.Spec.Namespace,
-			RepoURL:         repoURL(&gitServer, spec.GitUrlPath),
+			RepoURL:         url,
 			GitUrlPath:      spec.GetProjectID(),
 			VersionType:     string(spec.Versioning.Type),
 			CustomValues:    false,
@@ -358,35 +366,15 @@ func (c *ArgoApplicationSetManager) getGitOpsRepoUrl(ctx context.Context, ns str
 		return "", fmt.Errorf("failed to get gitops GitServer: %w", err)
 	}
 
-	return repoURL(gitServer, gitOpsCodebase.Spec.GitUrlPath), nil
+	return repoURL(gitServer, gitOpsCodebase.Spec.GitUrlPath)
 }
 
-func repoURL(gitServer *codebaseApi.GitServer, gitUrlPath string) string {
-	if _, mode := gitServer.GetSecretNameAndMode(); mode == codebaseApi.GitServerModeHTTPS {
-		return gitServer.GetHTTPSRepositoryURL(gitUrlPath)
+func repoURL(gitServer *codebaseApi.GitServer, gitUrlPath string) (string, error) {
+	if _, err := gitServer.GetSecretName(); err != nil {
+		return "", fmt.Errorf("failed to build repository URL: %w", err)
 	}
 
-	return sshRepoURL(gitServer, gitUrlPath)
-}
-
-// sshRepoURL returns the SSH repository URL for a GitServer.
-// Bitbucket Cloud SSH endpoint: ssh.bitbucket.org.
-func sshRepoURL(gitServer *codebaseApi.GitServer, gitUrlPath string) string {
-	host := gitServer.Spec.GitHost
-	if gitServer.Spec.GitProvider == codebaseApi.GitProviderBitbucket && strings.EqualFold(host, bitbucketCloudHost) {
-		host = bitbucketCloudSSHHost
-	}
-
-	port := gitServer.Spec.SshPort
-	if port == 0 {
-		switch gitServer.Spec.GitProvider {
-		case codebaseApi.GitProviderGitlab, codebaseApi.GitProviderBitbucket:
-			// Argo CD credential templates and sourceRepos entries with :22 do not match a URL without a port.
-			port = defaultSSHPort
-		}
-	}
-
-	return fmt.Sprintf("ssh://%s@%s:%d%s", gitServer.Spec.GitUser, host, port, gitUrlPath)
+	return gitServer.GetHTTPSRepositoryURL(gitUrlPath), nil
 }
 
 func generateTemplatePatch(pipeline, gitopsUrl string) string {
