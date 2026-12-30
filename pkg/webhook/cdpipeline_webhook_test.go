@@ -18,8 +18,8 @@ func TestCDPipelineValidationWebhook_ValidateUpdate(t *testing.T) {
 	cl := fake.NewClientBuilder().WithScheme(runtime.NewScheme()).Build()
 
 	type args struct {
-		oldObj runtime.Object
-		newObj runtime.Object
+		oldObj *pipelineApi.CDPipeline
+		newObj *pipelineApi.CDPipeline
 	}
 
 	tests := []struct {
@@ -149,7 +149,7 @@ func TestCDPipelineValidationWebhook_ValidateDelete(t *testing.T) {
 	cl := fake.NewClientBuilder().WithScheme(runtime.NewScheme()).Build()
 
 	type args struct {
-		obj runtime.Object
+		obj *pipelineApi.CDPipeline
 	}
 
 	tests := []struct {

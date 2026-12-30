@@ -7,9 +7,6 @@ import (
 
 	"k8s.io/apimachinery/pkg/api/equality"
 	metaV1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	"k8s.io/apimachinery/pkg/runtime"
-
-	pipelineApi "github.com/epam/edp-cd-pipeline-operator/v2/api/v1"
 )
 
 const (
@@ -18,32 +15,11 @@ const (
 	updateOperation = "update"
 )
 
-func hasProtectedLabel(obj runtime.Object, operation string) bool {
-	o, ok := obj.(metaV1.Object)
-	if !ok {
-		return false
-	}
-
-	return o.GetLabels()[protectedLabel] != "" &&
-		slices.Contains(strings.Split(o.GetLabels()[protectedLabel], "-"), operation)
+func hasProtectedLabel(obj metaV1.Object, operation string) bool {
+	return slices.Contains(strings.Split(obj.GetLabels()[protectedLabel], "-"), operation)
 }
 
-func isSpecUpdated(oldObj, newObj runtime.Object) bool {
-	switch old := oldObj.(type) {
-	case *pipelineApi.Stage:
-		if newStage, ok := newObj.(*pipelineApi.Stage); ok {
-			return !equality.Semantic.DeepEqual(old.Spec, newStage.Spec)
-		}
-	case *pipelineApi.CDPipeline:
-		if newPipeline, ok := newObj.(*pipelineApi.CDPipeline); ok {
-			return !equality.Semantic.DeepEqual(old.Spec, newPipeline.Spec)
-		}
-	}
-
-	return false
-}
-
-func checkResourceProtectionFromModificationOnDelete(obj runtime.Object) error {
+func checkResourceProtectionFromModificationOnDelete(obj metaV1.Object) error {
 	if hasProtectedLabel(obj, deleteOperation) {
 		return errors.New("resource contains label that protects it from deletion")
 	}
@@ -51,8 +27,8 @@ func checkResourceProtectionFromModificationOnDelete(obj runtime.Object) error {
 	return nil
 }
 
-func checkResourceProtectionFromModificationOnUpdate(oldObj, newObj runtime.Object) error {
-	if hasProtectedLabel(newObj, updateOperation) && isSpecUpdated(oldObj, newObj) {
+func checkResourceProtectionFromModificationOnUpdate[S any](newObj metaV1.Object, oldSpec, newSpec S) error {
+	if hasProtectedLabel(newObj, updateOperation) && !equality.Semantic.DeepEqual(oldSpec, newSpec) {
 		return errors.New("resource contains label that protects it from modification")
 	}
 
