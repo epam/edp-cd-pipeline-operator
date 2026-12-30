@@ -16,8 +16,6 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client/fake"
 	"sigs.k8s.io/controller-runtime/pkg/client/interceptor"
 
-	codebaseApi "github.com/epam/edp-codebase-operator/v2/api/v1"
-
 	pipelineApi "github.com/epam/edp-cd-pipeline-operator/v2/api/v1"
 	"github.com/epam/edp-cd-pipeline-operator/v2/internal/controller/stage/chain/util"
 )
@@ -72,7 +70,7 @@ func TestStageValidationWebhook_ValidateCreate(t *testing.T) {
 
 	tests := []struct {
 		name    string
-		obj     runtime.Object
+		obj     *pipelineApi.Stage
 		client  func(t *testing.T) client.Client
 		wantErr require.ErrorAssertionFunc
 	}{
@@ -312,17 +310,6 @@ func TestStageValidationWebhook_ValidateCreate(t *testing.T) {
 			},
 			wantErr: errContains("failed to list stages: connection refused"),
 		},
-		{
-			name: "invalid object given",
-			obj:  &codebaseApi.Codebase{},
-			client: func(t *testing.T) client.Client {
-				return fake.NewClientBuilder().WithScheme(scheme).Build()
-			},
-			wantErr: func(t require.TestingT, err error, i ...interface{}) {
-				require.Error(t, err)
-				require.Contains(t, err.Error(), "the wrong object given, expected Stage")
-			},
-		},
 	}
 
 	for _, tt := range tests {
@@ -516,8 +503,8 @@ func TestStageValidationWebhook_ValidateUpdate(t *testing.T) {
 	cl := fake.NewClientBuilder().WithScheme(runtime.NewScheme()).Build()
 
 	type args struct {
-		oldObj runtime.Object
-		newObj runtime.Object
+		oldObj *pipelineApi.Stage
+		newObj *pipelineApi.Stage
 	}
 
 	tests := []struct {
@@ -601,8 +588,8 @@ func TestStageValidationWebhook_ValidateUpdate_Order(t *testing.T) {
 		name    string
 		objects []client.Object
 		funcs   interceptor.Funcs
-		oldObj  runtime.Object
-		newObj  runtime.Object
+		oldObj  *pipelineApi.Stage
+		newObj  *pipelineApi.Stage
 		wantErr require.ErrorAssertionFunc
 	}{
 		{
@@ -662,12 +649,6 @@ func TestStageValidationWebhook_ValidateUpdate_Order(t *testing.T) {
 			newObj:  newStageWithOrder("default", "stage2", "pipeline", 2),
 			wantErr: errContains("failed to list stages: connection refused"),
 		},
-		{
-			name:    "invalid object given",
-			oldObj:  &codebaseApi.Codebase{},
-			newObj:  &codebaseApi.Codebase{},
-			wantErr: errContains("the wrong object given, expected Stage"),
-		},
 	}
 
 	for _, tt := range tests {
@@ -697,8 +678,8 @@ func TestStageValidationWebhook_ValidateUpdate_Name(t *testing.T) {
 	tests := []struct {
 		name    string
 		objects []client.Object
-		oldObj  runtime.Object
-		newObj  runtime.Object
+		oldObj  *pipelineApi.Stage
+		newObj  *pipelineApi.Stage
 		wantErr require.ErrorAssertionFunc
 	}{
 		{
@@ -920,7 +901,7 @@ func TestStageValidationWebhook_ValidateDelete(t *testing.T) {
 	cl := fake.NewClientBuilder().WithScheme(runtime.NewScheme()).Build()
 
 	type args struct {
-		obj runtime.Object
+		obj *pipelineApi.Stage
 	}
 
 	tests := []struct {

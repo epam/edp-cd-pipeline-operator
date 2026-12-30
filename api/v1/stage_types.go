@@ -210,5 +210,5 @@ type StageList struct {
 }
 
 func init() {
-	SchemeBuilder.Register(&Stage{}, &StageList{})
+	SchemeBuilder.Register(addKnownTypes(&Stage{}, &StageList{}))
 }

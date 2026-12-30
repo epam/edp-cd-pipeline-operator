@@ -4,10 +4,8 @@ import (
 	"context"
 	"fmt"
 
-	"k8s.io/apimachinery/pkg/runtime"
 	ctrl "sigs.k8s.io/controller-runtime"
 	"sigs.k8s.io/controller-runtime/pkg/client"
-	"sigs.k8s.io/controller-runtime/pkg/webhook"
 	"sigs.k8s.io/controller-runtime/pkg/webhook/admission"
 
 	pipelineApi "github.com/epam/edp-cd-pipeline-operator/v2/api/v1"
@@ -27,8 +25,7 @@ func NewCDPipelineValidationWebhook(k8sClient client.Client) *CDPipelineValidati
 
 // SetupWebhookWithManager sets up the webhook with the manager for CDPipeline CR.
 func (r *CDPipelineValidationWebhook) SetupWebhookWithManager(mgr ctrl.Manager) error {
-	err := ctrl.NewWebhookManagedBy(mgr).
-		For(&pipelineApi.CDPipeline{}).
+	err := ctrl.NewWebhookManagedBy(mgr, &pipelineApi.CDPipeline{}).
 		WithValidator(r).
 		Complete()
 	if err != nil {
@@ -38,27 +35,28 @@ func (r *CDPipelineValidationWebhook) SetupWebhookWithManager(mgr ctrl.Manager) 
 	return nil
 }
 
-var _ webhook.CustomValidator = &CDPipelineValidationWebhook{}
+var _ admission.Validator[*pipelineApi.CDPipeline] = &CDPipelineValidationWebhook{}
 
 // ValidateCreate is a webhook for validating the creation of the CDPipeline CR.
-func (*CDPipelineValidationWebhook) ValidateCreate(_ context.Context, _ runtime.Object) (admission.Warnings, error) {
+func (*CDPipelineValidationWebhook) ValidateCreate(
+	_ context.Context,
+	_ *pipelineApi.CDPipeline,
+) (admission.Warnings, error) {
 	return nil, nil
 }
 
 // ValidateUpdate is a webhook for validating the updating of the CDPipeline CR.
 func (*CDPipelineValidationWebhook) ValidateUpdate(
 	_ context.Context,
-	oldObj, newObj runtime.Object,
+	oldPipeline, newPipeline *pipelineApi.CDPipeline,
 ) (admission.Warnings, error) {
-	pipe, ok := newObj.(*pipelineApi.CDPipeline)
-	if !ok {
-		return nil, nil
-	}
-
-	return nil, checkResourceProtectionFromModificationOnUpdate(oldObj, pipe)
+	return nil, checkResourceProtectionFromModificationOnUpdate(newPipeline, oldPipeline.Spec, newPipeline.Spec)
 }
 
 // ValidateDelete is a webhook for validating the deleting of the CDPipeline CR.
-func (*CDPipelineValidationWebhook) ValidateDelete(_ context.Context, obj runtime.Object) (admission.Warnings, error) {
-	return nil, checkResourceProtectionFromModificationOnDelete(obj)
+func (*CDPipelineValidationWebhook) ValidateDelete(
+	_ context.Context,
+	pipeline *pipelineApi.CDPipeline,
+) (admission.Warnings, error) {
+	return nil, checkResourceProtectionFromModificationOnDelete(pipeline)
 }

@@ -9,10 +9,8 @@ import (
 
 	corev1 "k8s.io/api/core/v1"
 	k8sErrors "k8s.io/apimachinery/pkg/api/errors"
-	"k8s.io/apimachinery/pkg/runtime"
 	ctrl "sigs.k8s.io/controller-runtime"
 	"sigs.k8s.io/controller-runtime/pkg/client"
-	"sigs.k8s.io/controller-runtime/pkg/webhook"
 	"sigs.k8s.io/controller-runtime/pkg/webhook/admission"
 
 	pipelineApi "github.com/epam/edp-cd-pipeline-operator/v2/api/v1"
@@ -42,8 +40,7 @@ func NewStageValidationWebhook(k8sClient client.Client) *StageValidationWebhook 
 
 // SetupWebhookWithManager sets up the webhook with the manager for Stage CR.
 func (r *StageValidationWebhook) SetupWebhookWithManager(mgr ctrl.Manager) error {
-	err := ctrl.NewWebhookManagedBy(mgr).
-		For(&pipelineApi.Stage{}).
+	err := ctrl.NewWebhookManagedBy(mgr, &pipelineApi.Stage{}).
 		WithValidator(r).
 		Complete()
 	if err != nil {
@@ -53,15 +50,13 @@ func (r *StageValidationWebhook) SetupWebhookWithManager(mgr ctrl.Manager) error
 	return nil
 }
 
-var _ webhook.CustomValidator = &StageValidationWebhook{}
+var _ admission.Validator[*pipelineApi.Stage] = &StageValidationWebhook{}
 
 // ValidateCreate is a webhook for validating the creation of the Stage CR.
-func (r *StageValidationWebhook) ValidateCreate(ctx context.Context, obj runtime.Object) (admission.Warnings, error) {
-	createdStage, ok := obj.(*pipelineApi.Stage)
-	if !ok {
-		return nil, errors.New("the wrong object given, expected Stage")
-	}
-
+func (r *StageValidationWebhook) ValidateCreate(
+	ctx context.Context,
+	createdStage *pipelineApi.Stage,
+) (admission.Warnings, error) {
 	stages, err := r.listStages(ctx, createdStage.Namespace)
 	if err != nil {
 		return nil, err
@@ -85,17 +80,10 @@ func (r *StageValidationWebhook) ValidateCreate(ctx context.Context, obj runtime
 // ValidateUpdate is a webhook for validating the updating of the Stage CR.
 func (r *StageValidationWebhook) ValidateUpdate(
 	ctx context.Context,
-	oldObj, newObj runtime.Object,
+	oldStage, newStage *pipelineApi.Stage,
 ) (admission.Warnings, error) {
-	if err := checkResourceProtectionFromModificationOnUpdate(oldObj, newObj); err != nil {
+	if err := checkResourceProtectionFromModificationOnUpdate(newStage, oldStage.Spec, newStage.Spec); err != nil {
 		return nil, err
-	}
-
-	oldStage, oldOk := oldObj.(*pipelineApi.Stage)
-	newStage, newOk := newObj.(*pipelineApi.Stage)
-
-	if !oldOk || !newOk {
-		return nil, errors.New("the wrong object given, expected Stage")
 	}
 
 	// Admitted even if a duplicate already exists.
@@ -122,8 +110,11 @@ func (r *StageValidationWebhook) ValidateUpdate(
 }
 
 // ValidateDelete is a webhook for validating the deleting of the Stage CR.
-func (*StageValidationWebhook) ValidateDelete(_ context.Context, obj runtime.Object) (admission.Warnings, error) {
-	return nil, checkResourceProtectionFromModificationOnDelete(obj)
+func (*StageValidationWebhook) ValidateDelete(
+	_ context.Context,
+	stage *pipelineApi.Stage,
+) (admission.Warnings, error) {
+	return nil, checkResourceProtectionFromModificationOnDelete(stage)
 }
 
 func (r *StageValidationWebhook) listStages(ctx context.Context, namespace string) (*pipelineApi.StageList, error) {

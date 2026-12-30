@@ -115,5 +115,5 @@ type CDPipelineList struct {
 }
 
 func init() {
-	SchemeBuilder.Register(&CDPipeline{}, &CDPipelineList{})
+	SchemeBuilder.Register(addKnownTypes(&CDPipeline{}, &CDPipelineList{}))
 }
