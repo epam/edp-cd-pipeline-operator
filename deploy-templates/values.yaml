@@ -127,7 +127,7 @@ tenantScopePolicy:
   # that denies namespace deletion and creation of RoleBindings, Secrets, ServiceAccounts and
   # External Secrets resources in other namespaces. Ignored when
   # tenancyEngine is capsule, which enforces the same boundary through the Tenant.
-  # Requires Kubernetes 1.30 or later.
+  # Requires Kubernetes 1.34 or later.
   enabled: true
 
 # -- Flag indicating whether the operator should manage secrets for stages.

@@ -4,20 +4,20 @@ go 1.27.3
 
 require (
 	github.com/argoproj/argo-cd/v3 v3.3.15
-	github.com/epam/edp-codebase-operator/v2 v2.3.0-95.0.20261230115111-23c32eeff145
+	github.com/epam/edp-codebase-operator/v2 v2.3.0-95.0.20261230135326-a514f220410e
 	github.com/epam/edp-common v0.0.0-20230710145648-344bbce4120e
 	github.com/go-logr/logr v1.4.4
 	github.com/onsi/ginkgo/v2 v2.23.4
 	github.com/onsi/gomega v1.37.0
 	github.com/openshift/api v3.9.0+incompatible
 	github.com/stretchr/testify v1.12.1
-	k8s.io/api v0.34.1
-	k8s.io/apiextensions-apiserver v0.34.1
-	k8s.io/apimachinery v0.34.1
-	k8s.io/client-go v0.34.1
+	k8s.io/api v0.34.13
+	k8s.io/apiextensions-apiserver v0.34.13
+	k8s.io/apimachinery v0.34.13
+	k8s.io/client-go v0.34.13
 	k8s.io/utils v0.0.0-20250604170112-4c0f3b243397
 	sigs.k8s.io/aws-iam-authenticator v0.7.9
-	sigs.k8s.io/controller-runtime v0.21.0
+	sigs.k8s.io/controller-runtime v0.22.5
 	sigs.k8s.io/yaml v1.6.0
 )
 
@@ -36,38 +36,38 @@ replace (
 	// Avoid CVE-2022-28948
 	gopkg.in/yaml.v3 => gopkg.in/yaml.v3 v3.0.1
 
-	k8s.io/api => k8s.io/api v0.34.0
-	k8s.io/apiextensions-apiserver => k8s.io/apiextensions-apiserver v0.34.0
-	k8s.io/apimachinery => k8s.io/apimachinery v0.34.0
-	k8s.io/apiserver => k8s.io/apiserver v0.34.0
-	k8s.io/cli-runtime => k8s.io/cli-runtime v0.34.0
-	k8s.io/client-go => k8s.io/client-go v0.34.0
-	k8s.io/cloud-provider => k8s.io/cloud-provider v0.34.0
-	k8s.io/cluster-bootstrap => k8s.io/cluster-bootstrap v0.34.0
-	k8s.io/code-generator => k8s.io/code-generator v0.34.0
-	k8s.io/component-base => k8s.io/component-base v0.34.0
-	k8s.io/component-helpers => k8s.io/component-helpers v0.34.0
-	k8s.io/controller-manager => k8s.io/controller-manager v0.34.0
-	k8s.io/cri-api => k8s.io/cri-api v0.34.0
-	k8s.io/cri-client => k8s.io/cri-client v0.34.0
-	k8s.io/csi-translation-lib => k8s.io/csi-translation-lib v0.34.0
-	k8s.io/dynamic-resource-allocation => k8s.io/dynamic-resource-allocation v0.34.0
-	k8s.io/endpointslice => k8s.io/endpointslice v0.34.0
-	k8s.io/externaljwt => k8s.io/externaljwt v0.34.0
-	k8s.io/kms => k8s.io/kms v0.34.0
-	k8s.io/kube-aggregator => k8s.io/kube-aggregator v0.34.0
-	k8s.io/kube-controller-manager => k8s.io/kube-controller-manager v0.34.0
-	k8s.io/kube-proxy => k8s.io/kube-proxy v0.34.0
-	k8s.io/kube-scheduler => k8s.io/kube-scheduler v0.34.0
-	k8s.io/kubectl => k8s.io/kubectl v0.34.0
-	k8s.io/kubelet => k8s.io/kubelet v0.34.0
-	k8s.io/legacy-cloud-providers => k8s.io/legacy-cloud-providers v0.34.0
-	k8s.io/metrics => k8s.io/metrics v0.34.0
-	k8s.io/mount-utils => k8s.io/mount-utils v0.34.0
-	k8s.io/pod-security-admission => k8s.io/pod-security-admission v0.34.0
-	k8s.io/sample-apiserver => k8s.io/sample-apiserver v0.34.0
-	k8s.io/sample-cli-plugin => k8s.io/sample-cli-plugin v0.34.0
-	k8s.io/sample-controller => k8s.io/sample-controller v0.34.0
+	k8s.io/api => k8s.io/api v0.34.13
+	k8s.io/apiextensions-apiserver => k8s.io/apiextensions-apiserver v0.34.13
+	k8s.io/apimachinery => k8s.io/apimachinery v0.34.13
+	k8s.io/apiserver => k8s.io/apiserver v0.34.13
+	k8s.io/cli-runtime => k8s.io/cli-runtime v0.34.13
+	k8s.io/client-go => k8s.io/client-go v0.34.13
+	k8s.io/cloud-provider => k8s.io/cloud-provider v0.34.13
+	k8s.io/cluster-bootstrap => k8s.io/cluster-bootstrap v0.34.13
+	k8s.io/code-generator => k8s.io/code-generator v0.34.13
+	k8s.io/component-base => k8s.io/component-base v0.34.13
+	k8s.io/component-helpers => k8s.io/component-helpers v0.34.13
+	k8s.io/controller-manager => k8s.io/controller-manager v0.34.13
+	k8s.io/cri-api => k8s.io/cri-api v0.34.13
+	k8s.io/cri-client => k8s.io/cri-client v0.34.13
+	k8s.io/csi-translation-lib => k8s.io/csi-translation-lib v0.34.13
+	k8s.io/dynamic-resource-allocation => k8s.io/dynamic-resource-allocation v0.34.13
+	k8s.io/endpointslice => k8s.io/endpointslice v0.34.13
+	k8s.io/externaljwt => k8s.io/externaljwt v0.34.13
+	k8s.io/kms => k8s.io/kms v0.34.13
+	k8s.io/kube-aggregator => k8s.io/kube-aggregator v0.34.13
+	k8s.io/kube-controller-manager => k8s.io/kube-controller-manager v0.34.13
+	k8s.io/kube-proxy => k8s.io/kube-proxy v0.34.13
+	k8s.io/kube-scheduler => k8s.io/kube-scheduler v0.34.13
+	k8s.io/kubectl => k8s.io/kubectl v0.34.13
+	k8s.io/kubelet => k8s.io/kubelet v0.34.13
+	k8s.io/legacy-cloud-providers => k8s.io/legacy-cloud-providers v0.34.13
+	k8s.io/metrics => k8s.io/metrics v0.34.13
+	k8s.io/mount-utils => k8s.io/mount-utils v0.34.13
+	k8s.io/pod-security-admission => k8s.io/pod-security-admission v0.34.13
+	k8s.io/sample-apiserver => k8s.io/sample-apiserver v0.34.13
+	k8s.io/sample-cli-plugin => k8s.io/sample-cli-plugin v0.34.13
+	k8s.io/sample-controller => k8s.io/sample-controller v0.34.13
 )
 
 require (
@@ -243,16 +243,16 @@ require (
 	google.golang.org/genproto/googleapis/api v0.0.0-20260803160001-6ac0973c030d // indirect
 	google.golang.org/genproto/googleapis/rpc v0.0.0-20260803160001-6ac0973c030d // indirect
 	google.golang.org/grpc v1.83.2 // indirect
-	google.golang.org/protobuf v1.36.11 // indirect
+	google.golang.org/protobuf v1.36.12-0.20260120151049-f2248ac996af // indirect
 	gopkg.in/evanphx/json-patch.v4 v4.13.0 // indirect
 	gopkg.in/inf.v0 v0.9.1 // indirect
 	gopkg.in/warnings.v0 v0.1.2 // indirect
 	gopkg.in/yaml.v2 v2.4.0 // indirect
 	gopkg.in/yaml.v3 v3.0.1 // indirect
-	k8s.io/apiserver v0.34.0 // indirect
-	k8s.io/cli-runtime v0.34.0 // indirect
+	k8s.io/apiserver v0.34.13 // indirect
+	k8s.io/cli-runtime v0.34.13 // indirect
 	k8s.io/component-base v0.35.0 // indirect
-	k8s.io/component-helpers v0.34.0 // indirect
+	k8s.io/component-helpers v0.34.13 // indirect
 	k8s.io/controller-manager v0.34.0 // indirect
 	k8s.io/klog/v2 v2.130.1 // indirect
 	k8s.io/kube-aggregator v0.34.0 // indirect
